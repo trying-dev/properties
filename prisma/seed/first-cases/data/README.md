@@ -12,10 +12,10 @@ De ahí se **genera** el `seed-casa-<slug>.ts` con el script — no se edita el 
 ## Generar y comparar (sin abrir Prisma Studio)
 ```bash
 # Preview: crea seed-casa-<slug>.generated.ts — NO pisa el seed real.
-npm run seed:gen -- <slug>
+pnpm db:seed:gen -- <slug>
 
 # Adoptar: sobrescribe el seed-casa-<slug>.ts real.
-npm run seed:gen -- <slug> --write
+pnpm db:seed:gen -- <slug> --write
 ```
 El `.generated.ts` es un `.ts` legible con **toda** la info de la propiedad y sus
 unidades ya mapeada al modelo: sirve para **planear**, para ver cómo quedan los campos
@@ -28,4 +28,4 @@ sin tener que ir al Studio.
 - Zonas comunes → `zonas_comunes:` (campo `commonZones`); una habitación de piso
   compartido usa `comparte:` (flags `shared*`). Ver la leyenda en `_PLANTILLA.md`.
 - Tras adoptar (`--write`), corre el seed completo + regresión:
-  `npm run db:seed` y `npx tsx scripts/check-phases.ts`.
+  `pnpm db:seed` y `pnpm db:check:phases`.

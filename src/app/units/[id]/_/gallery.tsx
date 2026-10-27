@@ -48,7 +48,7 @@ export default function Gallery({ images, propertyName, gpsCoordinates, address 
           onClick={() => selectImage((selectedIdx + 1) % safeImages.length)}
           className="relative overflow-hidden rounded-xl aspect-4/3 focus:outline-none focus:ring-2 focus:ring-blue-500 cursor-pointer"
         >
-          <Image src={rightTop} alt={`${propertyName} vista 2`} fill sizes="(max-width: 1024px) 50vw, 33vw" className="object-cover" />
+          <Image src={rightTop} alt={`${propertyName} vista 2`} fill sizes="(max-width: 1024px) 50vw, 33vw" className="object-cover" priority />
         </button>
         {hasMap && showMap ? (
           <button
@@ -56,7 +56,7 @@ export default function Gallery({ images, propertyName, gpsCoordinates, address 
             onClick={() => setShowMap(false)}
             className="relative overflow-hidden rounded-xl aspect-4/3 focus:outline-none focus:ring-2 focus:ring-blue-500 cursor-pointer"
           >
-            <Image src={main} alt={`${propertyName} foto principal`} fill sizes="(max-width: 1024px) 50vw, 33vw" className="object-cover" />
+            <Image src={main} alt={`${propertyName} foto principal`} fill sizes="(max-width: 1024px) 50vw, 33vw" className="object-cover" priority />
             <span className="absolute bottom-2 left-2 rounded-md bg-black/60 px-2 py-0.5 text-xs font-medium text-white">Ver fotos</span>
           </button>
         ) : hasMap ? (
@@ -76,7 +76,7 @@ export default function Gallery({ images, propertyName, gpsCoordinates, address 
             onClick={() => selectImage((selectedIdx + 2) % safeImages.length)}
             className="relative overflow-hidden rounded-xl aspect-4/3 focus:outline-none focus:ring-2 focus:ring-blue-500 cursor-pointer"
           >
-            <Image src={rightBottom} alt={`${propertyName} vista 3`} fill sizes="(max-width: 1024px) 50vw, 33vw" className="object-cover" />
+            <Image src={rightBottom} alt={`${propertyName} vista 3`} fill sizes="(max-width: 1024px) 50vw, 33vw" className="object-cover" priority />
           </button>
         )}
       </div>

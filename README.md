@@ -16,7 +16,7 @@ Aplicación completa para administración de propiedades, unidades, contratos de
 ## Stack tecnológico
 
 - Next.js 16 (App Router) + React 19 + TypeScript
-- Prisma ORM + SQLite (desarrollo) / PostgreSQL (producción)
+- Prisma ORM + SQLite (local) / Turso libSQL (producción)
 - Better Auth (autenticación y sesiones; credenciales con bcrypt)
 - Redux Toolkit (gestión de estado global)
 - React Hook Form + Zod (validación de formularios)
@@ -28,7 +28,7 @@ Aplicación completa para administración de propiedades, unidades, contratos de
 
 - Node.js 20 o superior
 - pnpm 8+ (recomendado) o npm/yarn
-- SQLite3 (incluido) o PostgreSQL (producción)
+- SQLite3 (incluido)
 
 ## Instalación
 
@@ -40,12 +40,11 @@ Aplicación completa para administración de propiedades, unidades, contratos de
 
 2. Configurar variables de entorno
 
-   Copia `example.env` a `.env` y configura:
+   Copia `.env.example` a `.env` y configura:
 
 ```env
    # Base de datos
    DATABASE_URL="file:./dev.db"  # SQLite local
-   # DATABASE_URL="postgresql://user:password@localhost:5432/properties"  # PostgreSQL
 
    # Better Auth
    NEXT_PUBLIC_APP_URL="http://localhost:3000"
@@ -107,7 +106,7 @@ Inquilinos:
 pnpm dev              # Servidor local (regenera cliente sqlite y arranca)
 pnpm dev:prod         # Servidor local apuntando a la BD de PRODUCCIÓN
 pnpm build            # Compilar para producción
-pnpm build:seed       # Compilar sembrando la BD antes (usado en el deploy)
+pnpm prod:build       # Compilar sembrando la BD antes (usado en el deploy)
 pnpm start            # Servidor de producción
 pnpm lint             # Ejecutar linter
 ```
@@ -128,9 +127,9 @@ pnpm db:reset         # Resetear base de datos
 Todos apuntan a `PROD_DATABASE_URL` (ver [Base de datos: local vs producción](#base-de-datos-local-vs-producción)):
 
 ```bash
-pnpm db:studio:prod   # Inspeccionar la BD de prod
-pnpm db:push:prod     # Sincronizar schema hacia prod
-pnpm db:seed:prod     # Sembrar prod (⚠️ BORRA todo; regenera + push + seed)
+pnpm db:prod:studio   # Inspeccionar la BD de prod
+pnpm db:prod:push     # Sincronizar schema hacia prod
+pnpm db:prod:seed     # Sembrar prod (⚠️ BORRA todo; regenera + push + seed)
 ```
 
 ## Estructura del proyecto
@@ -242,22 +241,20 @@ El proyecto usa **un solo `.env`** y elige la base según la URL, sin código de
 | Entorno | Cómo se elige la BD | Qué haces |
 |---|---|---|
 | **Local** (`pnpm dev`) | `DATABASE_URL` = SQLite (`file:...`) | nada, `localhost:3000` usa SQLite |
-| **Producción** (Vercel) | Vercel inyecta su `DATABASE_URL` + `PRISMA_DATABASE_URL` | nada, se resuelve solo |
+| **Producción** (Vercel) | `DATABASE_URL` (libsql://) + `DATABASE_AUTH_TOKEN` definidos en Vercel | configurarlas una vez |
 | **Prod desde local** | los scripts `*:prod` intercambian `PROD_DATABASE_URL` → `DATABASE_URL` | usar `pnpm *:prod` |
 
 ### Cómo funciona
 
-- **Selección de schema/adapter automática** por el prefijo de `DATABASE_URL`:
-  - `file:` → SQLite · `libsql://` → Turso · `postgres://` → PostgreSQL.
-  - Lógica en [`prisma.config.ts`](prisma.config.ts) (elige `schema.sqlite.prisma` o `schema.postgresql.prisma`) y [`src/lib/prisma.ts`](src/lib/prisma.ts) (adapter/Accelerate).
-- **El cliente Prisma se compila para UN provider** en cada `prisma generate`. Por eso `pnpm dev` y `pnpm dev:prod` regeneran el cliente al arrancar (SQLite vs PostgreSQL). Alternar es transparente, cuesta ~100 ms.
-- **Un solo `.env`.** La BD de prod vive en `PROD_DATABASE_URL` (y `PROD_PRISMA_DATABASE_URL` para Accelerate). Los scripts `*:prod` usan [`scripts/prod-db.mjs`](scripts/prod-db.mjs), que carga `.env`, pone `DATABASE_URL = PROD_DATABASE_URL` y ejecuta el comando. Vercel **no** auto-carga estas vars → cero riesgo de tocar prod por accidente.
+- **Un solo schema** en [`prisma/schema.prisma`](prisma/schema.prisma) (SQLite). `file:` usa el archivo local y `libsql://` usa Turso con `DATABASE_AUTH_TOKEN`, ambos por el adapter libSQL de [`src/lib/prisma.ts`](src/lib/prisma.ts).
+- **Cambios de schema en producción.** `pnpm db:prod:push` ejecuta [`scripts/turso-push.mjs`](scripts/turso-push.mjs), que aplica el schema en Turso.
+- **Un solo `.env`.** La BD de prod vive en `PROD_DATABASE_URL` y `PROD_DATABASE_AUTH_TOKEN`. Los scripts `*:prod` usan [`scripts/prod-db.mjs`](scripts/prod-db.mjs), que carga `.env`, pone `DATABASE_URL = PROD_DATABASE_URL` y ejecuta el comando. Vercel **no** auto-carga estas vars → cero riesgo de tocar prod por accidente.
 
 ### Sembrar / desplegar
 
-- El seed hace `resetDatabase()` (**borra toda la base**). Guarda en [`prisma/seed/index.ts`](prisma/seed/index.ts): rechaza cualquier BD que no sea SQLite local salvo `ALLOW_PROD_SEED=yes` (lo setean `db:seed:prod` y `build:seed`).
-- En Vercel, el **Build Command** es `pnpm build:seed` → `generate → db push → seed → build`. Repuebla prod en cada deploy (útil mientras no haya datos reales; quitar al entrar en testeo/producción real).
-- Si prefieres NO reseedear en cada deploy: deja el Build Command en `pnpm build` y siembra a mano con `pnpm db:seed:prod` cuando haga falta.
+- El seed hace `resetDatabase()` (**borra toda la base**). Guarda en [`prisma/seed/index.ts`](prisma/seed/index.ts): rechaza cualquier BD que no sea SQLite local salvo `ALLOW_PROD_SEED=yes` (lo setean `db:prod:seed` y `prod:build`).
+- En Vercel, el **Build Command** es `pnpm prod:build` → `generate → seed → build` (el schema debe existir antes en Turso con `pnpm db:prod:push`). Repuebla prod en cada deploy (útil mientras no haya datos reales; quitar al entrar en testeo/producción real).
+- Si prefieres NO reseedear en cada deploy: deja el Build Command en `pnpm build` y siembra a mano con `pnpm db:prod:seed` cuando haga falta.
 
 > Nota: cada seed regenera los `id` (cuid). Enlaces `/units/<id>` viejos dejan de existir tras reseedear.
 
@@ -289,7 +286,7 @@ Verifica que todas las variables de `.env` estén configuradas correctamente.
 ### Error de conexión a base de datos
 
 SQLite: Verifica que el directorio `prisma/` tenga permisos de escritura.
-PostgreSQL: Confirma credenciales y que el servidor esté accesible.
+Turso: confirma `DATABASE_URL` y `DATABASE_AUTH_TOKEN`.
 
 ### Problemas con emails
 
@@ -299,27 +296,21 @@ Verifica que `RESEND_API_KEY` sea válida y que `FROM_EMAIL` esté verificado en
 
 Regenera el cliente: `pnpm db:generate`
 
-### Error: `unknown variant 'postgres', expected 'sqlite'` (o al revés)
-
-El cliente Prisma quedó compilado para otro provider que la `DATABASE_URL` activa.
-Regenera para el entorno correcto: `pnpm dev` (SQLite) o `pnpm dev:prod` (PostgreSQL);
-ambos regeneran el cliente al arrancar.
-
 ### Error: `The column X does not exist` / `P2022`
 
 Drift de schema: la BD está atrás del `.prisma`. Sincroniza el schema:
-`pnpm db:push` (local) o `pnpm db:push:prod` (prod). `db:seed:prod` y `build:seed`
+`pnpm db:push` (local) o `pnpm db:prod:push` (prod). `db:prod:seed` y `prod:build`
 ya hacen `db push` antes de sembrar.
 
 ### Error: `⛔ Seed BLOQUEADO`
 
 Protección anti-borrado: el seed borra toda la base y solo corre en SQLite local.
-Para sembrar prod a propósito: `pnpm db:seed:prod` (setea `ALLOW_PROD_SEED=yes`).
+Para sembrar prod a propósito: `pnpm db:prod:seed` (setea `ALLOW_PROD_SEED=yes`).
 
 ### Página `/units/<id>` da 404 pero aparece en la home
 
 La BD del entorno no tiene ese registro (BD de prod vacía, o `id` cambió tras un
-reseed). Verifica con `pnpm db:studio:prod` y siembra si hace falta.
+reseed). Verifica con `pnpm db:prod:studio` y siembra si hace falta.
 
 ## Graphify (opcional — grafo de conocimiento para agentes AI)
 

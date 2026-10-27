@@ -434,4 +434,4 @@ QUICK REFERENCE: FILE PATHS
   Type augmentation (NextAuth)  |  src/types/next-auth.d.ts
   Path alias config             |  tsconfig.json:18
   Prettier config               |  .prettierrc
-  Environment template          |  example.env
+  Environment template          |  .env.example

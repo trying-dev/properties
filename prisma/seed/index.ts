@@ -1247,7 +1247,7 @@ const main = async (): Promise<void> => {
   if (!isLocalSqlite && process.env.ALLOW_PROD_SEED !== 'yes') {
     throw new Error(
       `⛔ Seed BLOQUEADO: DATABASE_URL no es sqlite local (${dbUrl.split('://')[0] || 'desconocido'}). ` +
-        'El seed BORRA toda la base (resetDatabase). Para forzar contra prod: ALLOW_PROD_SEED=yes pnpm db:seed:prod',
+        'El seed BORRA toda la base (resetDatabase). Para forzar contra prod: ALLOW_PROD_SEED=yes pnpm db:prod:seed',
     )
   }
 

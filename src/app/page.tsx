@@ -18,8 +18,15 @@ const getCachedProperties = cache(() => getPropertiesWithOccupancy({ onlyAvailab
   revalidate: 60,
 })
 
+// La home es pública. Si la base no responde o no tiene tablas, se muestra vacía y el error queda en el log.
+const withEmptyFallback = <T,>(load: Promise<T[]>): Promise<T[]> =>
+  load.catch((error) => {
+    console.error('[HomePage] No se pudo cargar la base de datos:', error instanceof Error ? error.message.split('\n').pop() : error)
+    return []
+  })
+
 export default async function HomePage() {
-  const [units, properties] = await Promise.all([getCachedUnits(), getCachedProperties()])
+  const [units, properties] = await Promise.all([withEmptyFallback(getCachedUnits()), withEmptyFallback(getCachedProperties())])
   return (
     <div className="min-h-screen bg-white">
       <Header />

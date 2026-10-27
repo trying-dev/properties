@@ -3,7 +3,7 @@
  * Lee los datos sembrados y valida que cada fase esté ejercitada y que los
  * efectos cruzados (descuentos en liquidación, cartera, alertas) se cumplan.
  *
- * Correr:  npx tsx scripts/check-phases.ts
+ * Correr:  pnpm db:check:phases
  */
 import { prisma } from '+/lib/prisma'
 import { calculateOwnerPayoutsForPeriod } from '+/actions/payouts'

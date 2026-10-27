@@ -246,11 +246,11 @@ export default function ResultsSection() {
 
       {!isEmpty && viewMode === 'list' && (
         <div className="rounded-2xl border border-gray-200 divide-y divide-gray-100">
-          {groupedProperties.map(({ property, units: propertyUnits }) =>
+          {groupedProperties.map(({ property, units: propertyUnits }, index) =>
             propertyUnits.length === 1 ? (
-              <UnitRow key={property.id} property={property} unit={propertyUnits[0]} />
+              <UnitRow key={property.id} property={property} unit={propertyUnits[0]} priority={index < 3} />
             ) : (
-              <PropertyStack key={property.id} property={property} units={propertyUnits} variant="row" />
+              <PropertyStack key={property.id} property={property} units={propertyUnits} variant="row" priority={index < 3} />
             ),
           )}
         </div>

@@ -1,7 +1,7 @@
 /**
  * Completa Property.gpsCoordinates (vacío, "0,0" o ilegible) geocodificando la dirección.
- * Uso:  npm run geo:backfill            (solo muestra qué haría)
- *       npm run geo:backfill -- --write (guarda en la base de datos)
+ * Uso:  pnpm geo:backfill            (solo muestra qué haría)
+ *       pnpm geo:backfill --write (guarda en la base de datos)
  */
 import 'dotenv/config'
 import { prisma } from '../src/lib/prisma'

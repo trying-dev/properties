@@ -3,7 +3,7 @@
  * cancelación de solicitudes en competencia cuando la unidad deja de estar disponible.
  * Crea datos temporales y los elimina al terminar. No envía correos (sin FROM_EMAIL).
  *
- * Correr:  FROM_EMAIL= npx tsx scripts/check-application-closure.ts
+ * Correr:  FROM_EMAIL= pnpm tsx scripts/check-application-closure.ts
  */
 import { prisma } from '+/lib/prisma'
 import { closeCompetingApplications, expireStaleApplications } from '+/lib/applications/closure'

@@ -97,6 +97,8 @@ export default function PropertyCard({
   const heartButtonClassName =
     'group absolute bottom-3 right-3 w-10 h-10 bg-white/90 rounded-full flex items-center justify-center hover:bg-white shadow-sm transition cursor-pointer disabled:opacity-60'
 
+  if (currentImage.includes('/id/13/')) console.info(`[debug-lcp] PropertyCard index=${index} compact=${compact} unit=${unit.id} priority=${index < (compact ? 10 : 6)}`)
+
   return (
     <>
       <Link
@@ -112,7 +114,7 @@ export default function PropertyCard({
             fill
             sizes="(min-width: 1024px) 33vw, (min-width: 768px) 50vw, 100vw"
             className="object-cover"
-            priority={index < 3}
+            priority={index < (compact ? 10 : 6)}
           />
 
           {hasMultipleImages && (

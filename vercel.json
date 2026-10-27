@@ -1,4 +1,5 @@
 {
+  "buildCommand": "pnpm prod:build",
   "crons": [
     {
       "path": "/api/cron/payments",

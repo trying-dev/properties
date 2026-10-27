@@ -23,10 +23,8 @@ export type AppSession = {
   expires: string
 }
 
-const isPostgres = process.env.DATABASE_URL?.toLowerCase().startsWith('postgres') ?? false
-
 export const authServer = betterAuth({
-  database: prismaAdapter(prisma, { provider: isPostgres ? 'postgresql' : 'sqlite' }),
+  database: prismaAdapter(prisma, { provider: 'sqlite' }),
   secret: process.env.BETTER_AUTH_SECRET,
   baseURL: process.env.NEXT_PUBLIC_APP_URL,
 

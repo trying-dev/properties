@@ -8,6 +8,8 @@ import { seedCasaTibabuyesModules } from './seed-casa-tibabuyes-modules'
 import { seedCasaTibabuyesOwners } from './seed-casa-tibabuyes-owners'
 import { seedCasaTibabuyesRentals } from './seed-casa-tibabuyes-rentals'
 import { seedCasaVillaMaria } from './seed-casa-villa-maria'
+import { seedCasaRincon } from './seed-casa-rincon'
+import { seedCasaAvRojas } from './seed-casa-av-rojas'
 import { seedProcesosDemo } from './seed-procesos-demo'
 
 export const runFirstCasesSeeds = async () => {
@@ -21,6 +23,8 @@ export const runFirstCasesSeeds = async () => {
   await seedCasaPuertasDelSol()
   await seedCasaPuertasDelSol2()
   await seedCasaVillaMaria()
+  await seedCasaRincon()
+  await seedCasaAvRojas()
   await seedProcesosDemo()
 }
 

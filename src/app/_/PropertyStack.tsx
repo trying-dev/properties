@@ -54,15 +54,18 @@ type StackProps = {
   units: HomeUnit[]
   variant: 'card' | 'row'
   compact?: boolean
+  /** Imagen sobre el pliegue: se carga de inmediato. */
+  priority?: boolean
 }
 
 /**
  * Propiedad con varias unidades disponibles, encapsulada en una sola tarjeta/fila.
  * Al pasar el cursor (o tocar en pantallas táctiles) despliega sus unidades.
  */
-export default function PropertyStack({ property, units, variant, compact = false }: StackProps) {
+export default function PropertyStack({ property, units, variant, compact = false, priority = false }: StackProps) {
   const [open, setOpen] = useState(false)
   const cover = firstImage(units[0]?.images)
+  if (cover.includes('/id/13/')) console.info(`[debug-lcp] PropertyStack variant=${variant} property=${property.name} priority=${priority}`)
   const from = minRent(units)
   const address = `${property.street} ${property.number}, ${property.city}`
 
@@ -91,7 +94,7 @@ export default function PropertyStack({ property, units, variant, compact = fals
         <div className="relative flex items-center gap-4 px-4 py-3 hover:bg-gray-50 transition-colors">
           {toggle}
           <div className="relative h-16 w-24 shrink-0 overflow-hidden rounded-lg bg-gray-100">
-            <Image src={cover} alt={property.name} fill sizes="96px" className="object-cover" />
+            <Image src={cover} alt={property.name} fill sizes="96px" className="object-cover" priority={priority} />
           </div>
           <div className="min-w-0 flex-1">
             <p className="truncate text-sm font-semibold text-gray-900">
@@ -131,6 +134,7 @@ export default function PropertyStack({ property, units, variant, compact = fals
             fill
             sizes="(min-width: 1024px) 33vw, (min-width: 768px) 50vw, 100vw"
             className="object-cover"
+            priority={priority}
           />
           <span className="absolute left-3 top-3 inline-flex items-center gap-1 rounded-full bg-gray-900/85 px-2.5 py-1 text-xs font-medium text-white">
             <Layers className="h-3.5 w-3.5" />
@@ -160,11 +164,12 @@ export default function PropertyStack({ property, units, variant, compact = fals
 }
 
 /** Fila de listado para una propiedad con una sola unidad disponible: va directo a la unidad. */
-export function UnitRow({ property, unit }: { property: PropertyWithOccupancy; unit: HomeUnit }) {
+export function UnitRow({ property, unit, priority = false }: { property: PropertyWithOccupancy; unit: HomeUnit; priority?: boolean }) {
+  if (firstImage(unit.images).includes('/id/13/')) console.info(`[debug-lcp] UnitRow property=${property.name} unit=${unit.id} priority=${priority}`)
   return (
     <Link href={`/units/${unit.id}`} className="flex items-center gap-4 px-4 py-3 hover:bg-gray-50 transition-colors">
       <div className="relative h-16 w-24 shrink-0 overflow-hidden rounded-lg bg-gray-100">
-        <Image src={firstImage(unit.images)} alt={property.name} fill sizes="96px" className="object-cover" />
+        <Image src={firstImage(unit.images)} alt={property.name} fill sizes="96px" className="object-cover" priority={priority} />
       </div>
       <div className="min-w-0 flex-1">
         <p className="truncate text-sm font-semibold text-gray-900">

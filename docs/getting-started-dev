@@ -25,7 +25,7 @@ Esta guia te ayudara a levantar el proyecto Properties y entender su estructura 
     pnpm install
 
     # Configurar variables de entorno
-    cp example.env .env
+    cp .env.example .env
     # Edita .env con tus valores (minimo: BETTER_AUTH_SECRET)
 
     # Inicializar base de datos
@@ -41,7 +41,7 @@ Esta guia te ayudara a levantar el proyecto Properties y entender su estructura 
 3. VARIABLES DE ENTORNO ESENCIALES
 ----------------------------------
 
-Archivo: .env (copiar de example.env)
+Archivo: .env (copiar de .env.example)
 
     # Base de datos (SQLite para desarrollo local)
     DATABASE_URL="file:./dev.db"
@@ -170,7 +170,7 @@ Base de Datos
     pnpm db:studio        # Abrir Prisma Studio (GUI en puerto 5555)
     pnpm db:seed          # Poblar BD con datos de prueba
     pnpm db:reset         # Resetear BD (borra datos)
-    pnpm initPrisma       # generate + push
+    pnpm db:init           # generate + push
     pnpm prepareDB        # Setup completo de BD
 
 ------------------------------------------------------------

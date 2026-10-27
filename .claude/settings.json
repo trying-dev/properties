@@ -20,7 +20,7 @@
       "Bash(pnpm remove *)",
       "Bash(node scripts/prod-db.mjs node -e \"console.log\\('DB=', \\(process.env.DATABASE_URL||''\\).split\\('://'\\)[0]\\); console.log\\('ACCEL=', \\(process.env.PRISMA_DATABASE_URL||''\\).split\\('://'\\)[0]\\)\")",
       "Bash(node scripts/prod-db.mjs prisma generate)",
-      "Bash(node -e \"const s=require\\('./package.json'\\).scripts; console.log\\('dev:', s.dev\\); console.log\\('dev:prod:', s['dev:prod']\\); console.log\\('db:seed:prod:', s['db:seed:prod']\\); console.log\\('JSON OK'\\)\")",
+      "Bash(node -e \"const s=require\\('./package.json'\\).scripts; console.log\\('dev:', s.dev\\); console.log\\('dev:prod:', s['dev:prod']\\); console.log\\('db:prod:seed:', s['db:prod:seed']\\); console.log\\('JSON OK'\\)\")",
       "Bash(ALLOW_PROD_SEED=yes node scripts/prod-db.mjs sh -c 'prisma db push && tsx prisma/seed/index.ts')",
       "Bash(node scripts/prod-db.mjs npx tsx -e ' *)",
       "Bash(node scripts/prod-db.mjs tsx /private/tmp/claude-501/-Users-rev-dev-properties/fc4f2416-d12c-41e3-ac0f-304cb299feba/scratchpad/count.mts)",

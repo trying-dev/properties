@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { auth } from '+/lib/auth'
+import { checkDatabaseReadiness } from '+/lib/databaseReadiness'
 import { buildLoginUrl } from '+/lib/postLoginRedirect'
 
 type UserRole = 'admin' | 'tenant'
@@ -23,6 +24,8 @@ const roleRouteAccess = {
   },
   tenant: ['/dashboard/tenant'],
 }
+
+const databaseNotReadyPath = '/db-no-ready'
 
 let envChecked = false
 let envValid = false
@@ -66,8 +69,13 @@ export default async function proxy(request: NextRequest) {
     )
   }
 
-  const session = await auth()
   const pathname = request.nextUrl.pathname
+
+  // Con la base sin preparar ninguna página se ejecuta, así no hay consultas fallando en la consola.
+  if (pathname === databaseNotReadyPath) return NextResponse.next()
+  if (!(await checkDatabaseReadiness()).ready) return NextResponse.rewrite(new URL(databaseNotReadyPath, request.url))
+
+  const session = await auth()
 
   // Filtrar logs innecesarios
   if (pathname.startsWith('/.well-known') || pathname.startsWith('/_next')) {

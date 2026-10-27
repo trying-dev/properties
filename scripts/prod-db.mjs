@@ -30,7 +30,7 @@ const child = spawn(cmd, args, {
     ...process.env,
     PATH: `${binDir}${delimiter}${process.env.PATH ?? ''}`,
     DATABASE_URL: prod,
-    PRISMA_DATABASE_URL: process.env.PROD_PRISMA_DATABASE_URL ?? '',
+    DATABASE_AUTH_TOKEN: process.env.PROD_DATABASE_AUTH_TOKEN ?? '',
   },
 })
 child.on('exit', (code) => process.exit(code ?? 0))

@@ -1,9 +1,8 @@
 /**
- * Generador: data/<slug>.md  ->  seed-casa-<slug>.generated.ts
+ * Generador: data/<slug>.md  ->  seed-casa-<slug>.ts
  *
- * Uso:  npx tsx scripts/gen-seed-from-md.ts <slug> [--write]
- *   sin --write  -> emite  seed-casa-<slug>.generated.ts  (seguro, no pisa el seed real)
- *   con  --write -> emite  seed-casa-<slug>.ts            (reemplaza el seed real)
+ * Uso:  pnpm db:seed:gen <slug | all>
+ * Crea el seed si no existe y lo sobrescribe si existe. Si falta, lo registra en first-cases/index.ts.
  *
  * Es el puente del formato de texto (fuente de verdad) al seed de Prisma.
  */
@@ -233,15 +232,34 @@ if (process.argv[1]?.includes('seed-casa-${slug}')) {
 }
 
 // ---- main ---------------------------------------------------------------------
+const INDEX_PATH = path.join(OUT_DIR, 'index.ts')
+
+const registerInIndex = (slug: string) => {
+  const fn = `seedCasa${slug.split('-').map((part) => part[0].toUpperCase() + part.slice(1)).join('')}`
+  let index = fs.readFileSync(INDEX_PATH, 'utf8')
+  if (index.includes(`'./seed-casa-${slug}'`)) return false
+  index = index.replace("import { seedProcesosDemo }", `import { ${fn} } from './seed-casa-${slug}'\nimport { seedProcesosDemo }`)
+  index = index.replace('  await seedProcesosDemo()', `  await ${fn}()\n  await seedProcesosDemo()`)
+  fs.writeFileSync(INDEX_PATH, index)
+  return true
+}
+
+const generate = (slug: string) => {
+  const mdPath = path.join(DATA_DIR, `${slug}.md`)
+  if (!fs.existsSync(mdPath)) { console.error(`No existe ${mdPath}`); process.exit(1) }
+  const { prop, units } = parse(fs.readFileSync(mdPath, 'utf8'))
+  const outPath = path.join(OUT_DIR, `seed-casa-${slug}.ts`)
+  const existed = fs.existsSync(outPath)
+  fs.writeFileSync(outPath, build(slug, prop, units))
+  const registered = registerInIndex(slug)
+  const unitCount = units.filter((u) => !isEmpty(clean(u['codigo'] || ''))).length
+  console.log(`${existed ? 'Actualizado' : 'Creado'} ${path.relative(process.cwd(), outPath)} (${unitCount} unidades)${registered ? ' y registrado en index.ts' : ''}`)
+}
+
 const slug = process.argv[2]
-const write = process.argv.includes('--write')
-if (!slug) { console.error('Uso: npx tsx scripts/gen-seed-from-md.ts <slug> [--write]'); process.exit(1) }
+if (!slug) { console.error('Uso: pnpm db:seed:gen <slug | all>'); process.exit(1) }
 
-const mdPath = path.join(DATA_DIR, `${slug}.md`)
-if (!fs.existsSync(mdPath)) { console.error(`No existe ${mdPath}`); process.exit(1) }
-
-const { prop, units } = parse(fs.readFileSync(mdPath, 'utf8'))
-const out = build(slug, prop, units)
-const outPath = path.join(OUT_DIR, write ? `seed-casa-${slug}.ts` : `seed-casa-${slug}.generated.ts`)
-fs.writeFileSync(outPath, out)
-console.log(`Generado ${path.relative(process.cwd(), outPath)}  (${units.filter((u) => !isEmpty(clean(u['codigo'] || ''))).length} unidades)`)
+const slugs = slug === 'all'
+  ? fs.readdirSync(DATA_DIR).filter((file) => file.endsWith('.md') && !/^(_|README)/.test(file)).map((file) => file.replace(/\.md$/, ''))
+  : [slug]
+slugs.forEach(generate)

@@ -2,10 +2,10 @@
 
 ## Quick Start
 
-Properties is a Next.js 16 (App Router) full-stack property management app. Stack: React 19, NextAuth v5 (Credentials/JWT), Redux Toolkit, Prisma (SQLite dev / PostgreSQL prod), Tailwind CSS 4, Resend (email).
+Properties is a Next.js 16 (App Router) full-stack property management app. Stack: React 19, NextAuth v5 (Credentials/JWT), Redux Toolkit, Prisma (SQLite local / Turso libSQL prod), Tailwind CSS 4, Resend (email).
 
 ```bash
-cp example.env .env   # fill BETTER_AUTH_SECRET, RESEND_API_KEY
+cp .env.example .env   # fill BETTER_AUTH_SECRET, RESEND_API_KEY
 pnpm install
 pnpm db:generate && pnpm db:push && pnpm db:seed
 pnpm dev              # http://localhost:3000
@@ -97,7 +97,7 @@ Custom Next.js middleware (not `middleware.ts`). Matches all routes except `api`
 ```
 Client (React)
   → Server Actions ('use server')   ← All data mutations & queries
-    → Prisma ORM                    ← SQLite (dev) / PostgreSQL (prod)
+    → Prisma ORM                    ← SQLite (local) / Turso (prod)
       → DB
 ```
 
@@ -134,7 +134,7 @@ Resend transactional emails (verify codes, password reset, tenant invites). **Te
 
 ### Database
 
-Dual schema: `prisma/schema.sqlite.prisma` (dev), `prisma/schema.postgresql.prisma` (prod). Auto-selected by `src/lib/prisma.ts` detecting `DATABASE_URL` prefix (`file:` or `libsql` → SQLite; `postgres` → PostgreSQL). Prisma client is a singleton cached on `globalThis` in dev. 11 models: User, Admin, Tenant, Property, Unit, Contract, ContractDocument, Payment, Process, Notification, Reference.
+Single schema `prisma/schema.prisma` (SQLite). `DATABASE_URL` is `file:` locally and `libsql://` (Turso, with `DATABASE_AUTH_TOKEN`) in production. Prisma client is a singleton cached on `globalThis` in dev. 11 models: User, Admin, Tenant, Property, Unit, Contract, ContractDocument, Payment, Process, Notification, Reference.
 
 ---
 
@@ -191,7 +191,7 @@ pnpm db:seed       # Seed with test data
 pnpm db:reset      # Reset DB completely
 ```
 
-When modifying schema: edit both `prisma/schema.sqlite.prisma` and `prisma/schema.postgresql.prisma`, then run `pnpm db:generate && pnpm db:push`.
+When modifying schema: edit `prisma/schema.prisma`, then run `pnpm db:generate && pnpm db:push` (prod: `pnpm db:prod:push`).
 
 ---
 
@@ -201,7 +201,7 @@ When modifying schema: edit both `prisma/schema.sqlite.prisma` and `prisma/schem
 |------|---------|
 | `src/lib/auth.ts` | NextAuth v5 config (Credentials provider, JWT callbacks, session) |
 | `src/proxy.ts` | Custom middleware: auth guard, role-based route access, env validation |
-| `src/lib/prisma.ts` | Prisma singleton, auto-selects SQLite/PostgreSQL adapter |
+| `src/lib/prisma.ts` | Prisma singleton, libSQL adapter (file or Turso) |
 | `src/lib/email.ts` | Email target resolution with test-mode redirect |
 | `src/actions/auth/login.ts` | `authenticate` Server Action |
 | `src/actions/auth/register.ts` | `registerUser`, `verifyEmailCode` |
@@ -214,8 +214,7 @@ When modifying schema: edit both `prisma/schema.sqlite.prisma` and `prisma/schem
 | `src/app/dashboard/layout.tsx` | Dashboard layout (wraps with RequireAuth) |
 | `src/app/process/layout.tsx` | Process wizard layout (RequireAuth + StepProgress + SummarySidebar) |
 | `src/lib/payments/alerts.ts` | Payment alert generation logic (cron jobs call this) |
-| `prisma/schema.sqlite.prisma` | Prisma schema for SQLite development |
-| `prisma/schema.postgresql.prisma` | Prisma schema for PostgreSQL production |
+| `prisma/schema.prisma` | Prisma schema for SQLite development |
 | `src/app/api/cron/payments/route.ts` | Monthly payment generation cron endpoint |
 | `src/components/auth/RequireAuth.tsx` | Client auth guard (redirects to `/` if not authenticated) |
 | `src/components/auth/AuthFormsPanel.tsx` | Login/Register tab panel with form switching |

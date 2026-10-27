@@ -103,7 +103,7 @@ Quien mantiene el manual (responsable documental)
   Migración a producción                       |  Las tablas y campos nuevos (manual, contratos,
                                                |  casos, disciplina, accesos, emergencias y reglas
                                                |  por propiedad) solo están en la base local
-                                               |  (sqlite). Falta pnpm db:push:prod.
+                                               |  (sqlite). Falta pnpm db:prod:push.
 
   Apelación ante un superior                   |  Art. 233. La plataforma solo modela la reposición
                                                |  ante la misma autoridad.
