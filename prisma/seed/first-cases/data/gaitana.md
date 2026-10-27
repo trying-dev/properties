@@ -13,31 +13,31 @@ gestor: admin dueño (ver seed-casa-tibabuyes-owners)
 
 # — Dirección —
 
-direccion: [CONSULTAR]
+direccion: Cra 126 # 139 - 40 # (est)
 barrio: Gaitana
 localidad: Suba
 ciudad: Bogotá
 departamento: Cundinamarca
 pais: Colombia
-codigo_postal: [CONSULTAR] # fallback 00000
+codigo_postal: 111156 # (est)
 estrato: 3
 gps: 4.739513400735189, -74.10871951331606 # (est) confirmar
 
 # — Estructura —
 
 pisos: 3
-area_construida: [CONSULTAR] m2
-area_lote: 6 m2 \* 12 m2
+area_construida: 216 m2 # (est) 72 m2 por piso
+area_lote: 72 m2 # 6 m × 12 m
 edad: 20 años # (est)
-año_construccion: [CONSULTAR]
+año_construccion: 2006 # (est)
 material: ladrillo, bloque, placa masisa, placa facil y tejas metalicas en estructura
 conjunto: No
 edificio: No
 
 # — Valores —
 
-valor_comercial: ??? # [CONSULTAR]
-valor_catastral: ??? # [CONSULTAR] — base del predial
+valor_comercial: 480000000 # (est)
+valor_catastral: 310000000 # (est) base del predial
 
 # — Exterior y zonas comunes —
 
@@ -52,7 +52,7 @@ UNIDADES
 
 - codigo: 101
   piso: 1
-  area: [CONSULTAR] m2 (est)
+  area: 36 m2 (est)
   habitaciones: 0
   baños: 1
   tiene: espacio en L, baño, entrada independiente
@@ -63,7 +63,7 @@ UNIDADES
 
 - codigo: 102
   piso: 1
-  area: [CONSULTAR]
+  area: 36 m2 (est)
   habitaciones: 2
   baños: 1
   tiene: cocina, baño, comedor
@@ -75,7 +75,7 @@ UNIDADES
 
 - codigo: 201
   piso: 2
-  area: [CONSULTAR] m2 (est)
+  area: 36 m2 (est)
   habitaciones: 2
   baños: 1
   tiene: cocina, baño, sala-comedor
@@ -87,7 +87,7 @@ UNIDADES
 
 - codigo: 202
   piso: 2
-  area: [CONSULTAR] m2 (est)
+  area: 36 m2 (est)
   habitaciones: 2
   baños: 1
   tiene: cocina, baño, sala-comedor, lavado
@@ -99,7 +99,7 @@ UNIDADES
 
 - codigo: 301
   piso: 3
-  area: [CONSULTAR] m2 (est)
+  area: 36 m2 (est)
   habitaciones: 2
   baños: 1
   tiene: 2 habitaciones, cocina, baño, sala-comedor
