@@ -3,7 +3,7 @@ import { auth } from '+/lib/auth'
 import { checkDatabaseReadiness } from '+/lib/databaseReadiness'
 import { buildLoginUrl } from '+/lib/postLoginRedirect'
 
-type UserRole = 'admin' | 'tenant'
+type UserRole = 'admin' | 'owner' | 'tenant'
 type AdminLevel = 'SUPER_ADMIN' | 'MANAGER' | 'STANDARD' | 'LIMITED'
 
 const roleRouteAccess = {
@@ -22,6 +22,7 @@ const roleRouteAccess = {
     STANDARD: ['/dashboard/admin', '/dashboard/admin/properties', '/dashboard/admin/payments'],
     LIMITED: ['/dashboard'],
   },
+  owner: ['/dashboard/owner'],
   tenant: ['/dashboard/tenant'],
 }
 
@@ -101,6 +102,8 @@ export default async function proxy(request: NextRequest) {
       const adminLevel = session.user.adminLevel as AdminLevel
       allowedRoutes = roleRouteAccess.admin[adminLevel] || []
       // console.log(`👑 Admin ${adminLevel} verificando acceso a ${pathname}`)
+    } else if (userRole === 'owner') {
+      allowedRoutes = roleRouteAccess.owner
     } else if (userRole === 'tenant') {
       allowedRoutes = roleRouteAccess.tenant
       // console.log(`🏠 Tenant verificando acceso a ${pathname}`)

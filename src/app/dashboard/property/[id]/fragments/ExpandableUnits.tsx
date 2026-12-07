@@ -155,6 +155,7 @@ export const ExpandableUnits = ({ property }: { property?: NonNullable<PropertyW
       CREDIT_CARD: 'Tarjeta crédito',
       DEBIT_CARD: 'Tarjeta débito',
       DIGITAL_WALLET: 'Billetera digital',
+      PSE: 'PSE',
       OTHER: 'Otro',
     }
     return methods[method]

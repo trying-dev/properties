@@ -3,8 +3,6 @@
   "version": "0.1.0",
   "private": true,
   "scripts": {
-    "prod:build": "prisma generate && ALLOW_PROD_SEED=yes tsx prisma/seed/index.ts && next build",
-    "dev:prod": "node scripts/prod-db.mjs sh -c 'prisma generate && next dev'",
     "dev": "prisma generate && next dev",
     "build": "prisma generate && next build",
     "start": "next start",
@@ -18,15 +16,23 @@
     "db:init": "prisma generate && prisma db push --accept-data-loss",
     "db:seed": "tsx prisma/seed/index.ts",
     "db:seed:gen": "tsx scripts/gen-seed-from-md.ts",
+    "db:check:invoices": "TEST_MODE=yes tsx scripts/check-invoices.ts",
+    "db:check:storage": "TEST_MODE=yes tsx scripts/check-storage.ts",
+    "db:check:payments": "TEST_MODE=yes tsx scripts/check-payments.ts",
     "db:check:phases": "tsx scripts/check-phases.ts",
     "db:check:closure": "tsx scripts/check-application-closure.ts",
+    "test:e2e": "playwright test",
+    "test:e2e:ui": "playwright test --ui",
     "geo:backfill": "tsx scripts/backfill-coords.ts",
-    "db:prod:generate": "node scripts/prod-db.mjs prisma generate",
-    "db:prod:push": "node scripts/turso-push.mjs",
-    "db:prod:seed": "ALLOW_PROD_SEED=yes node scripts/prod-db.mjs sh -c 'tsx prisma/seed/index.ts'",
-    "db:prod:studio": "node scripts/prod-db.mjs prisma studio"
+    "dev:staging": "node scripts/remote-db.mjs staging sh -c 'prisma generate && next dev'",
+    "db:staging:push": "node scripts/turso-push.mjs staging",
+    "db:staging:seed": "TEST_MODE=yes node scripts/remote-db.mjs staging sh -c 'tsx prisma/seed/index.ts'",
+    "db:staging:studio": "node scripts/remote-db.mjs staging prisma studio",
+    "dev:prod": "node scripts/remote-db.mjs prod sh -c 'prisma generate && next dev'",
+    "db:prod:generate": "node scripts/remote-db.mjs prod prisma generate",
+    "db:prod:push": "node scripts/turso-push.mjs prod",
+    "db:prod:studio": "node scripts/remote-db.mjs prod prisma studio"
   },
-
   "dependencies": {
     "@ariakit/react": "^0.4.32",
     "@hookform/resolvers": "^5.4.0",
@@ -53,6 +59,7 @@
   },
   "devDependencies": {
     "@eslint/eslintrc": "^3.3.6",
+    "@playwright/test": "^1.64.1",
     "@tailwindcss/postcss": "^4.3.2",
     "@types/jsonwebtoken": "^9.0.10",
     "@types/leaflet": "^1.9.22",

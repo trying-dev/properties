@@ -159,6 +159,15 @@ export default function AdminDashboard() {
       hasBadge: false,
     },
     {
+      id: 'invoices',
+      icon: FileText,
+      title: 'Facturas',
+      description: 'Crear, emitir, anular y corregir con nota crédito',
+      href: '/dashboard/admin/invoices',
+      badge: null,
+      hasBadge: false,
+    },
+    {
       id: 'property-tax',
       icon: Receipt,
       title: 'Predial',

@@ -53,7 +53,7 @@ export default function AdminPropertyTaxPage() {
     const [list, propList] = await Promise.all([getAdminPropertyTaxes(), getAdminPropertiesForSelect()])
     setRows(list)
     setProperties(propList)
-    if (!propertyId && propList.length) setPropertyId(propList[0].id)
+    if (propList.length) setPropertyId((current) => current || propList[0].id)
   }
 
   useEffect(() => {

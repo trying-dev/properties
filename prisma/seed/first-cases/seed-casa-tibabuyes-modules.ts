@@ -15,7 +15,7 @@ import {
   TaxStatus,
 } from '../../../src/generated/prisma/client'
 import { prisma } from '+/lib/prisma'
-import { calculateOwnerPayoutsForPeriod } from '+/actions/payouts'
+import { calculateOwnerPayoutsForPeriod } from '+/lib/payouts/service'
 
 const PROPERTY_ID = 'case-casa-tibabuyes'
 

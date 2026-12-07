@@ -8,6 +8,8 @@ import { getPropertyWithUnits } from '+/actions/property'
 import PropertyActions from './_/PropertyActions'
 import PropertyUnits from './_/PropertyUnits'
 import PropertyRules from './_/PropertyRules'
+import MediaUploader from '+/components/MediaUploader'
+import { getPropertyMedia } from '+/actions/media'
 import type { PropertyStatus, PropertyType } from '+/generated/prisma/client'
 import { toPropertyFormState } from '../_/propertyFormUtils'
 
@@ -49,6 +51,7 @@ export default async function AdminPropertyPage({ params }: { params: Promise<{ 
   const initialForm = toPropertyFormState(property)
 
   const commonZones = parseCommonZones(property.commonZones)
+  const media = await getPropertyMedia(property.id)
 
   return (
     <div className="min-h-screen bg-white flex flex-col">
@@ -158,6 +161,11 @@ export default async function AdminPropertyPage({ params }: { params: Promise<{ 
             </div>
 
             <PropertyUnits propertyId={property.id} units={property.units} />
+
+            <section className="rounded-xl border border-gray-200 p-5">
+              <h2 className="mb-4 text-lg font-semibold text-gray-900">Fotos, videos y documentos</h2>
+              <MediaUploader propertyId={property.id} initialItems={media} />
+            </section>
           </section>
 
           <aside className="space-y-6">

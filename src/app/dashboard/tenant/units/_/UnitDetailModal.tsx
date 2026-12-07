@@ -3,10 +3,10 @@
 import { useMemo, useRef, useState } from 'react'
 import Link from 'next/link'
 import { Bell, CheckCircle, Clock, FileUp, History, MessageSquarePlus, Paperclip, Send, X } from 'lucide-react'
-import { PaymentStatus, PaymentType } from '+/generated/prisma/enums'
+import { PaymentMethod, PaymentStatus, PaymentType } from '+/generated/prisma/enums'
 import type { UserTenant } from '+/actions/user'
 import type { TenantNotificationItem } from '+/actions/notifications'
-import { reportPaymentAction } from '+/actions/payments'
+import { payOnlineAction, reportPaymentAction } from '+/actions/payments'
 import { reportUnitProblemAction } from '+/actions/cases'
 import { markNotificationReadAction } from '+/actions/notifications'
 
@@ -117,6 +117,24 @@ export default function UnitDetailModal({ contract, notifications, initialTab = 
         setError(result.error ?? 'No se pudo enviar el comprobante')
         return
       }
+      await onReload()
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  const handlePayOnline = async (method: PaymentMethod) => {
+    if (!currentPayment) return
+    setBusy(true)
+    setError(null)
+    try {
+      const result = await payOnlineAction({ paymentId: currentPayment.id, method })
+      if (!result.success) {
+        setError(result.error ?? 'No se pudo procesar el pago')
+        return
+      }
+      if (result.status === 'DECLINED') setError('El pago fue rechazado. Intenta con otro método.')
+      if (result.status === 'EXPIRED') setError('La transacción expiró. Intenta de nuevo.')
       await onReload()
     } finally {
       setBusy(false)
@@ -248,7 +266,21 @@ export default function UnitDetailModal({ contract, notifications, initialTab = 
                   <p className="text-sm text-green-700">Pagado el {date(currentPayment.paidDate)}.</p>
                 ) : (
                   <div className="space-y-3">
-                    <p className="text-sm font-semibold text-gray-900">Enviar confirmación de pago</p>
+                    <p className="text-sm font-semibold text-gray-900">Pagar en línea</p>
+                    <div className="grid grid-cols-2 gap-2">
+                      {([[PaymentMethod.PSE, 'PSE'], [PaymentMethod.CREDIT_CARD, 'Tarjeta']] as const).map(([method, label]) => (
+                        <button
+                          key={method}
+                          type="button"
+                          onClick={() => handlePayOnline(method)}
+                          disabled={busy}
+                          className="rounded-lg border border-gray-300 px-3 py-2 text-sm font-semibold text-gray-800 hover:border-blue-400 hover:text-blue-700 disabled:opacity-50"
+                        >
+                          {label}
+                        </button>
+                      ))}
+                    </div>
+                    <p className="pt-2 text-sm font-semibold text-gray-900">O enviar confirmación de pago</p>
                     {isReported && (
                       <p className="text-xs text-blue-600">
                         Reportado{currentPayment.reportedAt ? ` el ${date(currentPayment.reportedAt)}` : ''} · esperando confirmación de la administración. Puedes editar el comprobante hasta que lo confirmen.

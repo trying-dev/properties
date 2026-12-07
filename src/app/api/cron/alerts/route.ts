@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
+import { isCronRequestAuthorized } from '+/lib/cronAuth'
 import { generatePaymentAlerts } from '+/lib/payments/alerts'
 import { generateExpirationAlerts } from '+/lib/alerts/expirations'
 import { expireStaleApplications } from '+/lib/applications/closure'
@@ -9,13 +10,9 @@ export const dynamic = 'force-dynamic'
 export async function GET(request: NextRequest) {
   const startedAt = Date.now()
   console.log('[cron] alerts start')
-  const secret = process.env.CRON_SECRET
-  if (secret) {
-    const auth = request.headers.get('authorization')
-    if (auth !== `Bearer ${secret}`) {
-      console.warn('[cron] alerts unauthorized')
-      return NextResponse.json({ success: false, error: 'Unauthorized' }, { status: 401 })
-    }
+  if (!isCronRequestAuthorized(request.headers.get('authorization'))) {
+    console.warn('[cron] alerts unauthorized')
+    return NextResponse.json({ success: false, error: 'Unauthorized' }, { status: 401 })
   }
 
   const result = await generatePaymentAlerts()

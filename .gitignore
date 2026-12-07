@@ -51,3 +51,14 @@ next-env.d.ts
 
 # graphify knowledge graph output
 graphify-out/
+
+# archivos subidos con el almacenamiento local
+/storage/
+
+# pruebas de navegador
+/.next-e2e/
+/test-results/
+/playwright-report/
+/.e2e-storage/
+/.next-e2e-empty/
+/.next-e2e-nodata/

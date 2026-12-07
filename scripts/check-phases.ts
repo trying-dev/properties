@@ -6,7 +6,7 @@
  * Correr:  pnpm db:check:phases
  */
 import { prisma } from '+/lib/prisma'
-import { calculateOwnerPayoutsForPeriod } from '+/actions/payouts'
+import { calculateOwnerPayoutsForPeriod } from '+/lib/payouts/service'
 import { scanExpirations } from '+/lib/alerts/expirations'
 
 const PROPERTY_ID = 'case-casa-tibabuyes'

@@ -248,11 +248,11 @@ El proyecto usa **un solo `.env`** y elige la base según la URL, sin código de
 
 - **Un solo schema** en [`prisma/schema.prisma`](prisma/schema.prisma) (SQLite). `file:` usa el archivo local y `libsql://` usa Turso con `DATABASE_AUTH_TOKEN`, ambos por el adapter libSQL de [`src/lib/prisma.ts`](src/lib/prisma.ts).
 - **Cambios de schema en producción.** `pnpm db:prod:push` ejecuta [`scripts/turso-push.mjs`](scripts/turso-push.mjs), que aplica el schema en Turso.
-- **Un solo `.env`.** La BD de prod vive en `PROD_DATABASE_URL` y `PROD_DATABASE_AUTH_TOKEN`. Los scripts `*:prod` usan [`scripts/prod-db.mjs`](scripts/prod-db.mjs), que carga `.env`, pone `DATABASE_URL = PROD_DATABASE_URL` y ejecuta el comando. Vercel **no** auto-carga estas vars → cero riesgo de tocar prod por accidente.
+- **Un solo `.env`.** Las bases remotas viven en `STAGING_DATABASE_URL` y `PROD_DATABASE_URL`, cada una con su `_AUTH_TOKEN`. Los scripts `*:prod` usan [`scripts/prod-db.mjs`](scripts/prod-db.mjs), que carga `.env`, pone `DATABASE_URL = PROD_DATABASE_URL` y ejecuta el comando. Vercel **no** auto-carga estas vars → cero riesgo de tocar prod por accidente.
 
 ### Sembrar / desplegar
 
-- El seed hace `resetDatabase()` (**borra toda la base**). Guarda en [`prisma/seed/index.ts`](prisma/seed/index.ts): rechaza cualquier BD que no sea SQLite local salvo `ALLOW_PROD_SEED=yes` (lo setean `db:prod:seed` y `prod:build`).
+- El seed hace `resetDatabase()` (**borra toda la base**). Guarda en [`prisma/seed/index.ts`](prisma/seed/index.ts): rechaza cualquier BD que no sea SQLite local salvo `TEST_MODE=yes` (lo setean `db:prod:seed` y `prod:build`).
 - En Vercel, el **Build Command** es `pnpm prod:build` → `generate → seed → build` (el schema debe existir antes en Turso con `pnpm db:prod:push`). Repuebla prod en cada deploy (útil mientras no haya datos reales; quitar al entrar en testeo/producción real).
 - Si prefieres NO reseedear en cada deploy: deja el Build Command en `pnpm build` y siembra a mano con `pnpm db:prod:seed` cuando haga falta.
 
@@ -305,7 +305,7 @@ ya hacen `db push` antes de sembrar.
 ### Error: `⛔ Seed BLOQUEADO`
 
 Protección anti-borrado: el seed borra toda la base y solo corre en SQLite local.
-Para sembrar prod a propósito: `pnpm db:prod:seed` (setea `ALLOW_PROD_SEED=yes`).
+Para sembrar prod a propósito: `pnpm db:prod:seed` (define `TEST_MODE=yes`).
 
 ### Página `/units/<id>` da 404 pero aparece en la home
 
@@ -372,3 +372,14 @@ Este proyecto es privado y propietario.
 ## Contacto
 
 Para preguntas o soporte, contacta al equipo de desarrollo.
+
+
+## Ambientes
+
+| Ambiente | Base | `TEST_MODE` | Datos | Comandos |
+|---|---|---|---|---|
+| Local | archivo SQLite | activo por defecto | de ejemplo | `pnpm dev`, `pnpm db:*` |
+| Staging | Turso `STAGING_*` | `yes` | de demostración, se siembran | `pnpm dev:staging`, `pnpm db:staging:push`, `pnpm db:staging:seed` |
+| Producción | Turso `PROD_*` | apagado | reales, nunca se siembran | `pnpm dev:prod`, `pnpm db:prod:push` |
+
+En Vercel, el Build Command es `node scripts/vercel-build.mjs` (en `vercel.json`). Cada ambiente define su propio `DATABASE_URL` y `DATABASE_AUTH_TOKEN`. El build sincroniza el schema con cambios aditivos y solo la rama `staging` siembra datos de demostración con `TEST_MODE=yes`. Producción nunca siembra.

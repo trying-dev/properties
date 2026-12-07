@@ -1,5 +1,6 @@
 'use server'
 
+import { canManageUnit } from '+/lib/accessGuards'
 import { Prisma, PropertyStatus, UnitStatus } from '+/generated/prisma/client'
 import { prisma } from '+/lib/prisma'
 import { deriveOccupancy } from '+/lib/occupancy'
@@ -102,14 +103,16 @@ export type OccupancySummary = Awaited<ReturnType<typeof getOccupancySummary>>
 // FUTURO: registrar acá UnitStatusHistory { unitId, status, changedAt, changedBy }
 // para poder calcular cuánto tiempo estuvo vacante. Aditivo, no rompe nada.
 // ========================================
-export const setUnitStatus = async ({ unitId, status }: { unitId: string; status: UnitStatus }) =>
-  prisma.unit.update({
+export const setUnitStatus = async ({ unitId, status }: { unitId: string; status: UnitStatus }) => {
+  if (!(await canManageUnit(unitId))) throw new Error('No autorizado')
+  return prisma.unit.update({
     where: { id: unitId },
     data: { status },
     include: {
       property: { select: { name: true, city: true, neighborhood: true } },
     },
   })
+}
 
 export const getOccupancySummaryAction = async () => {
   try {

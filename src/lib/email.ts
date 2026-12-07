@@ -1,16 +1,13 @@
+import { testMode } from '+/lib/testMode'
+
 export type EmailTargetResult =
   | { ok: true; from: string; to: string; isTestMode: boolean }
   | { ok: false; error: string; isTestMode: boolean }
 
-const isTestingEmailEnabled = () => {
-  const flag = process.env.USING_TESTING_EMAIL
-  if (!flag) return false
-  return flag.toLowerCase() === 'true'
-}
-
 export const resolveEmailTargets = (targetEmail?: string | null): EmailTargetResult => {
-  const isTestMode = isTestingEmailEnabled()
-  const testEmail = process.env.RESEND_EMAIL_TEST
+  const testEmail = testMode.emailRedirectTo
+  // Con TEST_MODE=yes escrito a propósito nunca se escribe a un destinatario real. Por defecto en desarrollo solo se desvía si hay dirección.
+  const isTestMode = testMode.requireEmailRedirect || !!testEmail
   const fromEmail = process.env.FROM_EMAIL
 
   if (!fromEmail) {

@@ -60,7 +60,7 @@ export default function AdminMetersPage() {
     setRows(list)
     setProperties(propList)
     setUnits(unitList)
-    if (!propertyId && propList.length) setPropertyId(propList[0].id)
+    if (propList.length) setPropertyId((current) => current || propList[0].id)
   }
 
   useEffect(() => {

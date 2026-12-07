@@ -1,5 +1,6 @@
 'use server'
 
+import { canAccessProcess, canAccessTenant, canManageUnit, notAuthorizedResult, requireAdmin } from '+/lib/accessGuards'
 import { DocumentType, MaritalStatus, Prisma, ContractStatus, Profile } from '+/generated/prisma/client'
 import { revalidatePath } from 'next/cache'
 import { prisma } from '+/lib/prisma'
@@ -16,6 +17,7 @@ export const getTenantsAction = async (filters?: {
   page?: number
   pageSize?: number
 }) => {
+  if (!(await requireAdmin())) return notAuthorizedResult
   try {
     const page = filters?.page || 1
     const pageSize = filters?.pageSize || 20
@@ -71,6 +73,7 @@ export const getTenantsAction = async (filters?: {
 export type TenantListItem = NonNullable<Awaited<ReturnType<typeof getTenantsAction>>['data']>[number]
 
 export const getTenantByIdAction = async (tenantId: string) => {
+  if (!(await requireAdmin())) return notAuthorizedResult
   try {
     const tenant = await prisma.tenant.findUnique({
       where: { id: tenantId },
@@ -114,6 +117,7 @@ export const getTenantByIdAction = async (tenantId: string) => {
 }
 
 export const createTenantAction = async (tenantData: CreateTenantSubmit) => {
+  if (!(await requireAdmin())) return notAuthorizedResult
   try {
     const { user, tenant, references } = tenantData
     const profileValue = toProfile(tenant.profile)
@@ -179,6 +183,7 @@ export const updateTenantAction = async (
     monthlyIncome?: number
   }
 ) => {
+  if (!(await requireAdmin())) return notAuthorizedResult
   try {
     const userData = {
       name: updateData.name,
@@ -260,6 +265,7 @@ export const updateTenantAction = async (
 }
 
 export const disableTenantAction = async (tenantId: string) => {
+  if (!(await requireAdmin())) return notAuthorizedResult
   try {
     const tenant = await prisma.tenant.findUnique({
       where: { id: tenantId },
@@ -294,6 +300,7 @@ export const disableTenantAction = async (tenantId: string) => {
 }
 
 export const getTenantsStatsAction = async () => {
+  if (!(await requireAdmin())) return notAuthorizedResult
   try {
     const stats = await prisma.tenant.aggregate({
       _count: true,

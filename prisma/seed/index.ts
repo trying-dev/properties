@@ -20,6 +20,7 @@ import {
 } from '../../src/generated/prisma/client'
 import { credentialAccount } from '+/lib/credentials'
 import { prisma } from '+/lib/prisma'
+import { testMode } from '+/lib/testMode'
 
 type AdditionalResidentSeed = {
   id: string
@@ -1244,10 +1245,10 @@ const printSummary = async (params: {
 const main = async (): Promise<void> => {
   const dbUrl = process.env.DATABASE_URL ?? ''
   const isLocalSqlite = dbUrl.startsWith('file:')
-  if (!isLocalSqlite && process.env.ALLOW_PROD_SEED !== 'yes') {
+  if (!isLocalSqlite && !testMode.allowSeedOnRemoteDatabase) {
     throw new Error(
       `⛔ Seed BLOQUEADO: DATABASE_URL no es sqlite local (${dbUrl.split('://')[0] || 'desconocido'}). ` +
-        'El seed BORRA toda la base (resetDatabase). Para forzar contra prod: ALLOW_PROD_SEED=yes pnpm db:prod:seed',
+        'El seed BORRA toda la base (resetDatabase). Para forzar contra prod: pnpm db:prod:seed (define TEST_MODE=yes)',
     )
   }
 

@@ -1,5 +1,6 @@
 'use server'
 
+import { canAccessProcess, canAccessTenant, canManageUnit, notAuthorizedResult, requireAdmin } from '+/lib/accessGuards'
 import { revalidatePath } from 'next/cache'
 import { Prisma } from '+/generated/prisma/client'
 import { credentialAccount, hashPassword } from '+/lib/credentials'
@@ -101,6 +102,7 @@ const createAdminCommand = async (data: CreateAdminInput) => {
 }
 
 export const createAdmin = async (data: CreateAdminInput) => {
+  if (!(await requireAdmin())?.isSuperAdmin) return { success: false as const, error: 'Solo un super administrador puede crear administradores' }
   try {
     if (!data.email || !data.name || !data.lastName || !data.documentNumber || !data.temporaryPassword)
       return {

@@ -1,5 +1,6 @@
 'use server'
 
+import { canAccessProcess, canAccessTenant, canManageUnit, notAuthorizedResult, requireAdmin } from '+/lib/accessGuards'
 import { emailService } from './emailResend'
 import { randomBytes } from 'crypto'
 import { prisma } from '+/lib/prisma'
@@ -113,6 +114,7 @@ export const updateUserRegistrationToken = async (tenantId: string, registration
 export type ProcessDetails = Awaited<ReturnType<typeof getProcessDetails>>
 
 export const getProcessDetailsAction = async (unitId: string, tenantId: string) => {
+  if (!(await requireAdmin())) return notAuthorizedResult
   try {
     const details = await getProcessDetails({ unitId, tenantId })
     return { success: true, data: details }
@@ -136,6 +138,7 @@ export const initializeContractAction = async ({
   adminId: string
   notes?: string
 }) => {
+  if (!(await requireAdmin())) return notAuthorizedResult
   try {
     const contract = await initializeContract({
       unitId,

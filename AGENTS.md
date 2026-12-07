@@ -130,7 +130,7 @@ Persisted to `localStorage` key `"state"`. Rehydrated on Redux store init. Auth 
 
 ### Email System
 
-Resend transactional emails (verify codes, password reset, tenant invites). **Test mode**: when `USING_TESTING_EMAIL=true`, all emails redirect to `RESEND_EMAIL_TEST` via `src/lib/email.ts:resolveEmailTargets()`.
+Resend transactional emails (verify codes, password reset, tenant invites). **Test mode**: one variable, `TEST_MODE`, drives the `testMode` object in `src/lib/testMode.ts` (simulated payments, invoicing and file storage, emails redirected to `RESEND_EMAIL_TEST`, seeding on remote databases). Unset means on outside production and off in production.
 
 ### Database
 

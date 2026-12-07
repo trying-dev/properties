@@ -65,7 +65,6 @@ type StackProps = {
 export default function PropertyStack({ property, units, variant, compact = false, priority = false }: StackProps) {
   const [open, setOpen] = useState(false)
   const cover = firstImage(units[0]?.images)
-  if (cover.includes('/id/13/')) console.info(`[debug-lcp] PropertyStack variant=${variant} property=${property.name} priority=${priority}`)
   const from = minRent(units)
   const address = `${property.street} ${property.number}, ${property.city}`
 
@@ -165,7 +164,6 @@ export default function PropertyStack({ property, units, variant, compact = fals
 
 /** Fila de listado para una propiedad con una sola unidad disponible: va directo a la unidad. */
 export function UnitRow({ property, unit, priority = false }: { property: PropertyWithOccupancy; unit: HomeUnit; priority?: boolean }) {
-  if (firstImage(unit.images).includes('/id/13/')) console.info(`[debug-lcp] UnitRow property=${property.name} unit=${unit.id} priority=${priority}`)
   return (
     <Link href={`/units/${unit.id}`} className="flex items-center gap-4 px-4 py-3 hover:bg-gray-50 transition-colors">
       <div className="relative h-16 w-24 shrink-0 overflow-hidden rounded-lg bg-gray-100">

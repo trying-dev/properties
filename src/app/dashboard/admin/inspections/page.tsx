@@ -71,7 +71,7 @@ export default function AdminInspectionsPage() {
     const [rows, unitList] = await Promise.all([getAdminInspections(), getAdminUnitsForSelect()])
     setInspections(rows)
     setUnits(unitList)
-    if (!unitId && unitList.length) setUnitId(unitList[0].id)
+    if (unitList.length) setUnitId((current) => current || unitList[0].id)
   }
 
   useEffect(() => {

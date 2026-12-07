@@ -11,6 +11,7 @@ import {
   UnitStatus,
 } from '../../../src/generated/prisma/client'
 import { prisma } from '+/lib/prisma'
+import { credentialAccount } from '+/lib/credentials'
 import { MANUAL_CODE, MANUAL_VERSION } from '+/lib/manual'
 import { profiles, securityOptions } from '+/app/process/_/profiles'
 import type { ProfileId } from '+/app/process/_/types'
@@ -170,6 +171,7 @@ const ensureTenantUser = async (c: DemoCase, hashedPassword: string) => {
     (await prisma.user.findUnique({ where: { email } })) ??
     (await prisma.user.create({
       data: {
+        ...credentialAccount(hashedPassword),
         email,
         password: hashedPassword,
         phone: '+57 300 020 000',

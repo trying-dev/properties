@@ -1,5 +1,6 @@
 'use server'
 
+import { canAccessTenant } from '+/lib/accessGuards'
 import { auth } from '+/lib/auth'
 import { prisma } from '+/lib/prisma'
 import { serializeDate } from '+/utils'
@@ -77,9 +78,13 @@ export const getUserTenant = async () => {
 
 export type UserTenant = NonNullable<Awaited<ReturnType<typeof getUserTenant>>>
 
+// Solo devuelve los datos del usuario que tiene la sesión abierta. Pedir el correo de otra persona devuelve null.
 export const getUserAfterLogin = async ({ email }: { email: string }) => {
   const normalizedEmail = email?.trim().toLowerCase()
   if (!normalizedEmail) return null
+
+  const session = await auth()
+  if (!session?.user.email || session.user.email.toLowerCase() !== normalizedEmail) return null
 
   try {
     const user = await prisma.user.findUnique({
@@ -119,6 +124,8 @@ export const getUserAfterLogin = async ({ email }: { email: string }) => {
 }
 
 export const updateTenantProfile = async ({ tenantId, data }: { tenantId: string; data: { profile: Profile | null } }) => {
+  if (!(await canAccessTenant(tenantId))) throw new Error('No autorizado')
+
   try {
     return await prisma.tenant.update({
       where: { id: tenantId },

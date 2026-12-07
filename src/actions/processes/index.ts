@@ -1,5 +1,6 @@
 'use server'
 
+import { canAccessProcess, canAccessTenant, canManageUnit, notAuthorizedResult, requireAdmin } from '+/lib/accessGuards'
 import { NotificationType, Prisma, ProcessStatus } from '+/generated/prisma/client'
 import { prisma } from '+/lib/prisma'
 import { sendSystemNotificationAction } from '+/actions/notifications'
@@ -14,6 +15,7 @@ type CreateProcessInput = {
 }
 
 export const createProcessAction = async (input: CreateProcessInput) => {
+  if (!(await canAccessTenant(input.tenantId?.trim() ?? ''))) return notAuthorizedResult
   try {
     const tenantId = input.tenantId?.trim() || null
     const unitId = input.unitId?.trim() || null
@@ -72,6 +74,7 @@ type UpdateProcessInput = {
 }
 
 export const updateProcessAction = async (input: UpdateProcessInput) => {
+  if (!(await canAccessProcess(input.processId))) return notAuthorizedResult
   const { processId, payloadPatch, currentStep, status } = input
   try {
     const existing = await prisma.process.findUnique({
@@ -175,6 +178,7 @@ export const updateProcessAction = async (input: UpdateProcessInput) => {
 }
 
 export const getProcessAction = async (processId: string) => {
+  if (!(await canAccessProcess(processId))) return notAuthorizedResult
   if (!processId) return { success: false, error: 'Falta processId' }
   try {
     const process = await prisma.process.findUnique({
@@ -197,6 +201,7 @@ export const getProcessAction = async (processId: string) => {
 }
 
 export const getProcessDetailsAction = async (processId: string) => {
+  if (!(await canAccessProcess(processId))) return notAuthorizedResult
   if (!processId) return { success: false, error: 'Falta processId' }
   try {
     const process = await prisma.process.findUnique({
@@ -236,6 +241,7 @@ export const getProcessDetailsAction = async (processId: string) => {
 export type ProcessDetail = NonNullable<Awaited<ReturnType<typeof getProcessDetailsAction>>['data']>
 
 export const getTenantProcessesAction = async (tenantId: string) => {
+  if (!(await canAccessTenant(tenantId))) return notAuthorizedResult
   if (!tenantId) return { success: false, error: 'Falta tenantId' }
   try {
     const processes = await prisma.process.findMany({
@@ -279,6 +285,7 @@ export type TenantProcessList = NonNullable<Awaited<ReturnType<typeof getTenantP
 export type TenantProcessItem = TenantProcessList[number]
 
 export const deleteTenantProcessAction = async (processId: string, tenantId: string) => {
+  if (!(await canAccessTenant(tenantId)) || !(await canAccessProcess(processId))) return notAuthorizedResult
   if (!processId) return { success: false, error: 'Falta processId' }
   if (!tenantId) return { success: false, error: 'Falta tenantId' }
   try {
@@ -300,6 +307,7 @@ export const deleteTenantProcessAction = async (processId: string, tenantId: str
 }
 
 export const getAdminProcessesAction = async () => {
+  if (!(await requireAdmin())) return notAuthorizedResult
   try {
     // Las aprobadas siguen visibles mientras su contrato no esté activo (falta fijar condiciones o firmar).
     const processes = await prisma.process.findMany({
@@ -346,13 +354,14 @@ export type AdminProcessList = NonNullable<Awaited<ReturnType<typeof getAdminPro
 export type AdminProcess = AdminProcessList[number]
 
 export const getPendingApplicationsCount = async () =>
-  prisma.process.count({
+  !(await requireAdmin()) ? 0 : prisma.process.count({
     where: {
       status: { in: [ProcessStatus.IN_PROGRESS, ProcessStatus.IN_EVALUATION, ProcessStatus.WAITING_FOR_FEEDBACK] },
     },
   })
 
 export const getProcessByTenantUnitAction = async (tenantId: string, unitId: string) => {
+  if (!(await canAccessTenant(tenantId))) return notAuthorizedResult
   if (!tenantId || !unitId) return { success: false, error: 'Falta tenantId o unitId' }
   try {
     const process = await prisma.process.findFirst({

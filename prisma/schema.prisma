@@ -87,8 +87,9 @@ model Contract {
   additionalResidents User[]            @relation("AdditionalResidents")
   policies            InsurancePolicy[] // Pólizas ligadas al contrato
 
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+  invoices  Invoice[]
 
   @@unique([unitId, startDate])
   @@index([adminId]) // Buscar contratos por admin (quién los gestiona)
@@ -196,7 +197,9 @@ model Payment {
   reference String?
   notes     String?
 
-  contract Contract @relation(fields: [contractId], references: [id], onDelete: Cascade)
+  contract     Contract             @relation(fields: [contractId], references: [id], onDelete: Cascade)
+  transactions PaymentTransaction[]
+  invoices     Invoice[]
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -217,7 +220,44 @@ enum PaymentMethod {
   CREDIT_CARD
   DEBIT_CARD
   DIGITAL_WALLET
+  PSE
   OTHER
+}
+
+// Estado de una transacción en la pasarela de pagos (simulada o real)
+enum GatewayTransactionStatus {
+  PENDING // Creada, esperando que el pagador complete el pago
+  APPROVED
+  DECLINED
+  EXPIRED
+  ERROR
+}
+
+// Intento de cobro de un Payment a través de una pasarela. Un Payment puede tener varios intentos.
+model PaymentTransaction {
+  id        String @id @default(cuid())
+  paymentId String
+
+  provider          String // simulated | wompi | ...
+  providerReference String                   @unique // Referencia que la pasarela devuelve y usa en sus webhooks
+  method            PaymentMethod
+  amount            Float
+  status            GatewayTransactionStatus @default(PENDING)
+  checkoutUrl       String?
+  failureReason     String?
+
+  lastEventId String? // Último evento de la pasarela aplicado (idempotencia de webhooks)
+  expiresAt   DateTime?
+  processedAt DateTime?
+
+  payment Payment @relation(fields: [paymentId], references: [id], onDelete: Cascade)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([paymentId])
+  @@index([status])
+  @@map("payment_transactions")
 }
 
 enum PaymentType {
@@ -453,8 +493,9 @@ model Property {
   drills            DrillRecord[]
   evacuationRoutes  EvacuationRoute[]
 
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
+  createdAt DateTime     @default(now())
+  updatedAt DateTime     @updatedAt
+  media     MediaAsset[]
 
   @@index([city, neighborhood])
   @@index([propertyType])
@@ -551,8 +592,9 @@ model Unit {
   documents         PropertyDocument[]
   notifications     Notification[]
 
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
+  createdAt DateTime     @default(now())
+  updatedAt DateTime     @updatedAt
+  media     MediaAsset[]
 
   @@unique([propertyId, unitNumber])
   @@index([status])
@@ -1634,4 +1676,129 @@ model EvacuationRoute {
 
   @@index([propertyId, active])
   @@map("evacuation_routes")
+}
+
+// ========================================
+// FACTURACIÓN
+// ========================================
+
+enum InvoiceStatus {
+  DRAFT
+  ISSUED
+  PAID
+  VOID
+}
+
+enum InvoiceKind {
+  INVOICE
+  CREDIT_NOTE
+}
+
+// Resultado del envío al proveedor de facturación electrónica (DIAN)
+enum ElectronicInvoiceStatus {
+  NOT_SENT
+  ACCEPTED
+  REJECTED
+}
+
+// Consecutivo por prefijo. Se incrementa dentro de una transacción para no repetir números.
+model InvoiceCounter {
+  prefix       String @id
+  lastSequence Int    @default(0)
+
+  @@map("invoice_counters")
+}
+
+model Invoice {
+  id         String      @id @default(cuid())
+  kind       InvoiceKind @default(INVOICE)
+  contractId String
+  paymentId  String?
+
+  prefix   String?
+  sequence Int?
+  number   String? @unique // Se asigna al emitir, ej. FAC-000001
+
+  status    InvoiceStatus @default(DRAFT)
+  issueDate DateTime?
+  dueDate   DateTime?
+  paidDate  DateTime?
+
+  subtotal Float   @default(0)
+  taxTotal Float   @default(0)
+  total    Float   @default(0)
+  currency String  @default("COP")
+  notes    String?
+
+  voidedAt   DateTime?
+  voidReason String?
+
+  // Nota crédito: referencia la factura que corrige
+  relatedInvoiceId String?
+  relatedInvoice   Invoice?  @relation("CreditNotes", fields: [relatedInvoiceId], references: [id])
+  creditNotes      Invoice[] @relation("CreditNotes")
+
+  electronicStatus ElectronicInvoiceStatus @default(NOT_SENT)
+  cufe             String?
+  electronicError  String?
+
+  lines    InvoiceLine[]
+  contract Contract      @relation(fields: [contractId], references: [id], onDelete: Cascade)
+  payment  Payment?      @relation(fields: [paymentId], references: [id], onDelete: SetNull)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([contractId])
+  @@index([paymentId])
+  @@index([status])
+  @@map("invoices")
+}
+
+model InvoiceLine {
+  id          String @id @default(cuid())
+  invoiceId   String
+  description String
+  quantity    Float  @default(1)
+  unitPrice   Float
+  taxRate     Float  @default(0) // Porcentaje, ej. 19
+  total       Float
+
+  invoice Invoice @relation(fields: [invoiceId], references: [id], onDelete: Cascade)
+
+  @@index([invoiceId])
+  @@map("invoice_lines")
+}
+
+// ========================================
+// MEDIOS (imágenes, video y documentos subidos)
+// ========================================
+
+enum MediaKind {
+  IMAGE
+  VIDEO
+  DOCUMENT
+}
+
+model MediaAsset {
+  id          String    @id @default(cuid())
+  key         String    @unique // Clave en el almacenamiento, ej. public/properties/abc/foto.jpg
+  kind        MediaKind
+  contentType String
+  size        Int
+  position    Int       @default(0)
+  caption     String?
+
+  propertyId   String?
+  unitId       String?
+  uploadedById String?
+
+  property Property? @relation(fields: [propertyId], references: [id], onDelete: Cascade)
+  unit     Unit?     @relation(fields: [unitId], references: [id], onDelete: Cascade)
+
+  createdAt DateTime @default(now())
+
+  @@index([propertyId])
+  @@index([unitId])
+  @@map("media_assets")
 }

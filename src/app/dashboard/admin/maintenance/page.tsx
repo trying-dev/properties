@@ -72,7 +72,7 @@ export default function AdminMaintenancePage() {
     const [list, unitList] = await Promise.all([getAdminMaintenances(), getAdminUnitsForSelect()])
     setRows(list)
     setUnits(unitList)
-    if (!unitId && unitList.length) setUnitId(unitList[0].id)
+    if (unitList.length) setUnitId((current) => current || unitList[0].id)
   }
 
   useEffect(() => {

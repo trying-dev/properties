@@ -11,8 +11,8 @@ import {
   getAllPayouts,
   getPropertiesWithOwners,
   markPayoutPaidAction,
-  type AdminPayoutRow,
 } from '+/actions/payouts'
+import type { AdminPayoutRow } from '+/lib/payouts/service'
 
 const formatMoney = (value?: number | null) => {
   if (value == null) return '-'
@@ -63,7 +63,7 @@ export default function AdminPayoutsPage() {
     const [props, rows] = await Promise.all([getPropertiesWithOwners(), getAllPayouts()])
     setProperties(props)
     setPayouts(rows)
-    if (!propertyId && props.length) setPropertyId(props[0].id)
+    if (props.length) setPropertyId((current) => current || props[0].id)
   }
 
   useEffect(() => {
