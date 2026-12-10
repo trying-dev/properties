@@ -4,6 +4,8 @@ import Modal from '+/components/Modal'
 import type { TenantProcessItem } from '+/actions/processes'
 import type { BasicInfo, ProfileId, SecurityFieldValue } from '+/app/process/_/types'
 import { profiles, securityOptions } from '+/app/process/_/profiles'
+import type { ProcessReviewBundle } from '+/actions/application-review'
+import AdminFeedbackSection from './AdminFeedbackSection'
 
 export type ProcessPayload = {
   basicInfo?: BasicInfo
@@ -20,6 +22,8 @@ type ProcessReviewModalProps = {
   process: TenantProcessItem | null
   payload: ProcessPayload | null
   isLoading: boolean
+  reviewItems: ProcessReviewBundle['reviewItems']
+  onFeedbackResponded: () => void
 }
 
 const statusBadge = (status?: string) => {
@@ -51,7 +55,7 @@ const detailItem = (label: string, value?: string | null, key?: string) => {
   )
 }
 
-export default function ProcessReviewModal({ isOpen, onClose, process, payload, isLoading }: ProcessReviewModalProps) {
+export default function ProcessReviewModal({ isOpen, onClose, process, payload, isLoading, reviewItems, onFeedbackResponded }: ProcessReviewModalProps) {
   if (!process) return null
 
   const basicInfo = payload?.basicInfo
@@ -110,6 +114,8 @@ export default function ProcessReviewModal({ isOpen, onClose, process, payload, 
           <div className="py-12 text-center text-sm text-gray-500">Cargando solicitud...</div>
         ) : (
           <div className="space-y-6 mt-6">
+            <AdminFeedbackSection processId={process.id} items={reviewItems} onResponded={onFeedbackResponded} />
+
             <section className="space-y-3">
               <h3 className="text-sm font-semibold text-gray-900">Datos personales</h3>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">

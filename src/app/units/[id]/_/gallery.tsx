@@ -11,6 +11,9 @@ interface Props {
   address?: string
 }
 
+// Las fotos subidas las sirve la propia app y no pasan por el optimizador de imágenes.
+const isStoredFile = (src: string) => src.startsWith('/api/files/')
+
 export default function Gallery({ images, propertyName, gpsCoordinates, address }: Props) {
   const [selectedIdx, setSelectedIdx] = useState(0)
   const [showMap, setShowMap] = useState(false)
@@ -40,7 +43,7 @@ export default function Gallery({ images, propertyName, gpsCoordinates, address 
             onClick={() => selectImage(selectedIdx)}
             className="col-span-2 row-span-2 relative overflow-hidden rounded-xl aspect-4/3 focus:outline-none focus:ring-2 focus:ring-blue-500 cursor-pointer"
           >
-            <Image src={main} alt={propertyName} fill sizes="(max-width: 1024px) 100vw, 66vw" className="object-cover" priority />
+            <Image src={main} unoptimized={isStoredFile(main)} alt={propertyName} fill sizes="(max-width: 1024px) 100vw, 66vw" className="object-cover" priority />
           </button>
         )}
         <button
@@ -48,7 +51,7 @@ export default function Gallery({ images, propertyName, gpsCoordinates, address 
           onClick={() => selectImage((selectedIdx + 1) % safeImages.length)}
           className="relative overflow-hidden rounded-xl aspect-4/3 focus:outline-none focus:ring-2 focus:ring-blue-500 cursor-pointer"
         >
-          <Image src={rightTop} alt={`${propertyName} vista 2`} fill sizes="(max-width: 1024px) 50vw, 33vw" className="object-cover" priority />
+          <Image src={rightTop} unoptimized={isStoredFile(rightTop)} alt={`${propertyName} vista 2`} fill sizes="(max-width: 1024px) 50vw, 33vw" className="object-cover" priority />
         </button>
         {hasMap && showMap ? (
           <button
@@ -56,7 +59,7 @@ export default function Gallery({ images, propertyName, gpsCoordinates, address 
             onClick={() => setShowMap(false)}
             className="relative overflow-hidden rounded-xl aspect-4/3 focus:outline-none focus:ring-2 focus:ring-blue-500 cursor-pointer"
           >
-            <Image src={main} alt={`${propertyName} foto principal`} fill sizes="(max-width: 1024px) 50vw, 33vw" className="object-cover" priority />
+            <Image src={main} unoptimized={isStoredFile(main)} alt={`${propertyName} foto principal`} fill sizes="(max-width: 1024px) 50vw, 33vw" className="object-cover" priority />
             <span className="absolute bottom-2 left-2 rounded-md bg-black/60 px-2 py-0.5 text-xs font-medium text-white">Ver fotos</span>
           </button>
         ) : hasMap ? (
@@ -76,7 +79,7 @@ export default function Gallery({ images, propertyName, gpsCoordinates, address 
             onClick={() => selectImage((selectedIdx + 2) % safeImages.length)}
             className="relative overflow-hidden rounded-xl aspect-4/3 focus:outline-none focus:ring-2 focus:ring-blue-500 cursor-pointer"
           >
-            <Image src={rightBottom} alt={`${propertyName} vista 3`} fill sizes="(max-width: 1024px) 50vw, 33vw" className="object-cover" priority />
+            <Image src={rightBottom} unoptimized={isStoredFile(rightBottom)} alt={`${propertyName} vista 3`} fill sizes="(max-width: 1024px) 50vw, 33vw" className="object-cover" priority />
           </button>
         )}
       </div>
@@ -93,7 +96,7 @@ export default function Gallery({ images, propertyName, gpsCoordinates, address 
                 onClick={() => selectImage(originalIdx >= 0 ? originalIdx : 0)}
                 className="relative overflow-hidden rounded-xl aspect-4/3 focus:outline-none focus:ring-2 focus:ring-blue-500 cursor-pointer"
               >
-                <Image src={img} alt={`${propertyName} thumb ${idx + 4}`} fill sizes="(max-width: 1024px) 33vw, 20vw" className="object-cover" />
+                <Image src={img} unoptimized={isStoredFile(img)} alt={`${propertyName} thumb ${idx + 4}`} fill sizes="(max-width: 1024px) 33vw, 20vw" className="object-cover" />
                 {isLast && (
                   <div className="absolute inset-0 bg-black/40 flex items-center justify-center">
                     <span className="text-white font-semibold text-sm sm:text-base">+{extraCount} fotos</span>

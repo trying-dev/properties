@@ -31,7 +31,11 @@ test.describe.serial('Del contrato aprobado a la activación', () => {
   test('registrar la firma en papel activa el contrato', async ({ page }) => {
     await login(page, accounts.admin)
     await page.goto('/dashboard/admin/applications')
-    await page.getByText(approvedApplicant).click()
+    // El clic puede llegar antes de que la lista termine de hidratarse. Se reintenta hasta que abra el detalle.
+    await expect(async () => {
+      await page.getByText(approvedApplicant).click()
+      await expect(page.getByRole('button', { name: 'Registrar firma y activar' })).toBeVisible({ timeout: 6_000 })
+    }).toPass({ timeout: 45_000 })
 
     await page.getByRole('button', { name: 'Registrar firma y activar' }).click()
     await expect(page.getByRole('button', { name: 'Registrar firma y activar' })).toHaveCount(0)

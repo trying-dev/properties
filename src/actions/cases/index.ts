@@ -5,7 +5,8 @@ import { CaseKind, CaseStatus, ContractStatus, NotificationType, SecurityDeviceT
 import { auth } from '+/lib/auth'
 import { prisma } from '+/lib/prisma'
 import { getCurrentAdminScope, propertyAccessFilter } from '+/lib/adminScope'
-import { sendNotificationAction, sendSystemNotificationAction } from '+/actions/notifications'
+import { sendNotificationAction } from '+/actions/notifications'
+import { sendSystemNotification } from '+/lib/notifications/systemNotification'
 
 export type CreateCaseInput = {
   unitId: string
@@ -182,7 +183,7 @@ export const createCaseAction = async (input: CreateCaseInput) => {
 
     await Promise.all(
       unit.property.admins.map((admin) =>
-        sendSystemNotificationAction({
+        sendSystemNotification({
           adminId: admin.id,
           type: NotificationType.TENANT_REPORT,
           title: `Nuevo caso ${created!.number}`,
@@ -268,7 +269,7 @@ export const respondCaseAction = async (input: RespondCaseInput) => {
       },
     })
 
-    await sendSystemNotificationAction({
+    await sendSystemNotification({
       tenantId: item.tenantId,
       type: NotificationType.GENERAL,
       title: `Actualización de tu caso ${item.number}`,

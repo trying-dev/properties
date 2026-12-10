@@ -3,9 +3,29 @@ import {
   NotificationSenderRole,
   NotificationType,
   PolicyStatus,
+  PropertyDocumentType,
+  SecurityDeviceType,
   TaxStatus,
 } from '+/generated/prisma/client'
 import { prisma } from '+/lib/prisma'
+
+// Nombres en español para el texto que lee el administrador en alertas y notificaciones.
+const securityDeviceName: Record<SecurityDeviceType, string> = {
+  EXTINGUISHER: 'Extintor',
+  CAMERA: 'Cámara',
+  ALARM: 'Alarma',
+  DETECTOR: 'Detector',
+  OTHER: 'Dispositivo',
+}
+
+const propertyDocumentName: Record<PropertyDocumentType, string> = {
+  DEED: 'Escritura',
+  TRADITION_CERT: 'Certificado de tradición',
+  TAX_RECEIPT: 'Recibo de predial',
+  POLICY: 'Póliza',
+  FLOOR_PLAN: 'Plano',
+  OTHER: 'Documento',
+}
 
 // Ventana por defecto: se avisa lo que vence dentro de los próximos 30 días
 // (o ya está vencido).
@@ -79,7 +99,7 @@ export const scanExpirations = async (date = new Date(), windowDays = DEFAULT_WI
   })
   for (const d of devices) {
     if (!d.nextServiceDate) continue
-    push('SECURITY', d.id, d.propertyId, d.property.name, d.property.admins.map((a) => a.id), 'Servicio de seguridad', `${d.type}${d.location ? ` · ${d.location}` : ''}`, d.nextServiceDate, '/dashboard/admin/security')
+    push('SECURITY', d.id, d.propertyId, d.property.name, d.property.admins.map((a) => a.id), 'Servicio de seguridad', `${securityDeviceName[d.type]}${d.location ? ` · ${d.location}` : ''}`, d.nextServiceDate, '/dashboard/admin/security')
   }
 
   // 3. Documentos legales con vencimiento en la ventana (F4).
@@ -89,7 +109,7 @@ export const scanExpirations = async (date = new Date(), windowDays = DEFAULT_WI
   })
   for (const doc of docs) {
     if (!doc.expiryDate) continue
-    push('DOCUMENT', doc.id, doc.propertyId, doc.property.name, doc.property.admins.map((a) => a.id), 'Documento por vencer', `${doc.type} · ${doc.name}`, doc.expiryDate, '/dashboard/admin/documents')
+    push('DOCUMENT', doc.id, doc.propertyId, doc.property.name, doc.property.admins.map((a) => a.id), 'Documento por vencer', `${propertyDocumentName[doc.type]} · ${doc.name}`, doc.expiryDate, '/dashboard/admin/documents')
   }
 
   // 4. Mantenimientos preventivos con próxima fecha programada en la ventana (F2).

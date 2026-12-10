@@ -14,6 +14,8 @@ type SaveMediaInput = {
   propertyId?: string
   unitId?: string
   caption?: string
+  // Carpeta dentro de la visibilidad. Sin ella se deduce de la unidad o la propiedad.
+  folder?: string
 }
 
 export type SaveMediaResult = { success: true; id: string; key: string; url: string } | { success: false; error: string }
@@ -22,7 +24,7 @@ export const saveMedia = async (input: SaveMediaInput): Promise<SaveMediaResult>
   const validation = validateUpload(input.contentType, input.body)
   if (!validation.ok) return { success: false, error: validation.error }
 
-  const scope = input.unitId ? `units/${input.unitId}` : input.propertyId ? `properties/${input.propertyId}` : 'general'
+  const scope = input.folder ?? (input.unitId ? `units/${input.unitId}` : input.propertyId ? `properties/${input.propertyId}` : 'general')
   const key = `${input.visibility}/${scope}/${randomUUID()}.${validation.value.extension}`
 
   const storage = getStorage()

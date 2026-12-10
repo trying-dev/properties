@@ -5,6 +5,8 @@ import { useRouter, useSearchParams } from 'next/navigation'
 import { Eye, EyeOff, Lock, Check, AlertCircle, ArrowLeft } from 'lucide-react'
 import { validateResetToken, resetPassword } from '+/actions/auth/reset-password'
 import Link from 'next/link'
+import { useDispatch } from '+/redux'
+import { setAuthModalOpen } from '+/redux/slices/auth'
 
 export default function ResetPasswordPage() {
   return (
@@ -26,6 +28,7 @@ export default function ResetPasswordPage() {
 
 function ResetPasswordContent() {
   const router = useRouter()
+  const dispatch = useDispatch()
   const searchParams = useSearchParams()
   const token = searchParams.get('token')
 
@@ -110,9 +113,10 @@ function ResetPasswordContent() {
 
         if (result.success) {
           setIsSuccess(true)
-          // Redirect to login after 3 seconds
+          // A los 3 segundos vuelve al inicio con el acceso abierto para entrar con la contraseña nueva.
           setTimeout(() => {
-            router.push('/auth')
+            dispatch(setAuthModalOpen({ open: true, tab: 'login' }))
+            router.push('/')
           }, 3000)
         } else {
           setError(result.message || 'Error al resetear la contraseña')

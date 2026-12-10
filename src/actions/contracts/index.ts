@@ -7,7 +7,7 @@ import { getCurrentAdminScope, propertyAccessFilter } from '+/lib/adminScope'
 import { hasAcceptedManual } from '+/lib/manualAcceptance'
 import { closeCompetingApplications, releaseUnitIfUnclaimed } from '+/lib/applications/closure'
 import { generateMonthlyPaymentsForActiveContracts } from '+/lib/payments/monthly'
-import { sendSystemNotificationAction } from '+/actions/notifications'
+import { sendSystemNotification } from '+/lib/notifications/systemNotification'
 
 export type ContractTermsInput = {
   processId: string
@@ -215,7 +215,7 @@ export const sendContractToSignatureAction = async (contractId: string) => {
     if (contract.status !== ContractStatus.DRAFT) return { success: false, error: 'El contrato debe estar en borrador' }
 
     if (contract.unit.property.requiresManualAcceptance && !(await hasAcceptedManual(contract.tenant.userId))) {
-      await sendSystemNotificationAction({
+      await sendSystemNotification({
         tenantId: contract.tenantId,
         type: NotificationType.REMINDER,
         title: 'Acepta el Manual de Convivencia',
@@ -227,7 +227,7 @@ export const sendContractToSignatureAction = async (contractId: string) => {
 
     await prisma.contract.update({ where: { id: contract.id }, data: { status: ContractStatus.PENDING } })
 
-    await sendSystemNotificationAction({
+    await sendSystemNotification({
       tenantId: contract.tenantId,
       type: NotificationType.GENERAL,
       title: 'Tu contrato está listo para firma',
@@ -290,7 +290,7 @@ export const registerContractSignatureAction = async ({ contractId, signedAt }: 
       await generateMonthlyPaymentsForActiveContracts().catch((error) => console.error('Error generando primer pago:', error))
     }
 
-    await sendSystemNotificationAction({
+    await sendSystemNotification({
       tenantId: contract.tenantId,
       type: NotificationType.APPROVAL,
       title: 'Tu contrato está activo',
@@ -335,7 +335,7 @@ export const cancelContractAction = async ({ contractId, reason }: { contractId:
     }
     await releaseUnitIfUnclaimed(contract.unitId)
 
-    await sendSystemNotificationAction({
+    await sendSystemNotification({
       tenantId: contract.tenantId,
       type: NotificationType.REJECTION,
       title: 'Tu contrato fue cancelado',

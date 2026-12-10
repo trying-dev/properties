@@ -7,6 +7,8 @@ import { auth } from '+/lib/auth'
 import { getCurrentAdminScope, propertyAccessFilter } from '+/lib/adminScope'
 import { startGatewayPayment } from '+/lib/payments/gatewayService'
 import { paymentInclude, settlePayment } from '+/lib/payments/settlement'
+import { isAllowedAttachmentUrl } from '+/lib/storage/attachmentLinks'
+import { privateFolder } from '+/lib/storage/fileAccess'
 
 // Solo pagos de propiedades que el administrador gestiona. Sin ser administrador no se devuelve nada.
 export const getAdminPayments = async () => {
@@ -76,7 +78,13 @@ export const reportPaymentAction = async (input: { paymentId: string; proofUrl?:
       status: PaymentStatus.REPORTED,
       reportedAt: new Date(),
     }
-    if (input.proofUrl?.trim()) data.proofUrl = input.proofUrl.trim()
+    const proofUrl = input.proofUrl?.trim()
+    if (proofUrl) {
+      if (!isAllowedAttachmentUrl(proofUrl, privateFolder.paymentProof(payment.id), { allowDataUrl: true })) {
+        return { success: false, error: 'El comprobante no es válido. Súbelo de nuevo.' }
+      }
+      data.proofUrl = proofUrl
+    }
     if (input.notes?.trim()) data.notes = input.notes.trim()
 
     const updated = await prisma.payment.update({

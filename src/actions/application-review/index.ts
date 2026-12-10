@@ -11,7 +11,7 @@ import {
   ProcessStatus,
 } from '+/generated/prisma/client'
 
-import { sendSystemNotificationAction } from '+/actions/notifications'
+import { sendSystemNotification } from '+/lib/notifications/systemNotification'
 import { auth } from '+/lib/auth'
 import { resolveEmailTargets } from '+/lib/email'
 import { prisma } from '+/lib/prisma'
@@ -515,7 +515,7 @@ export const requestProcessFeedbackAction = async (input: RequestProcessFeedback
 
     const message = trimOrNull(input.message) ?? 'Tienes comentarios pendientes para completar tu solicitud.'
     if (process.tenantId) {
-      await sendSystemNotificationAction({
+      await sendSystemNotification({
         tenantId: process.tenantId,
         type: NotificationType.REMINDER,
         title: 'Tu solicitud requiere ajustes',
@@ -598,7 +598,7 @@ export const setProcessDecisionAction = async (input: SetProcessDecisionInput) =
         : `Tu solicitud para ${propertyName} (${unitLabel}) fue denegada.`
       const body = trimOrNull(input.message) ?? defaultBody
 
-      await sendSystemNotificationAction({
+      await sendSystemNotification({
         tenantId: process.tenantId,
         type: isApproved ? NotificationType.APPROVAL : NotificationType.REJECTION,
         title: isApproved ? 'Solicitud aprobada' : 'Solicitud denegada',

@@ -251,7 +251,7 @@ export default function AdminMetersPage() {
               const last = m.readings[0]
               const isOpen = openMeterId === m.id
               return (
-                <div key={m.id} className="bg-white rounded-xl border border-gray-200 p-4">
+                <div key={m.id} data-testid="meter-card" className="bg-white rounded-xl border border-gray-200 p-4">
                   <div className="flex flex-wrap items-center justify-between gap-3">
                     <div>
                       <p className="font-semibold text-gray-900">

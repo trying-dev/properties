@@ -185,7 +185,7 @@ export default function ContactPage() {
 
                 <p className="text-xs text-gray-500 text-center">
                   Al enviar este formulario, aceptas nuestra{' '}
-                  <Link href="/politica-privacidad" className="underline hover:text-gray-900">
+                  <Link href="/privacidad" className="underline hover:text-gray-900">
                     política de privacidad
                   </Link>
                 </p>

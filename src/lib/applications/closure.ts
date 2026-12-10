@@ -2,7 +2,7 @@ import { Resend } from 'resend'
 import { ContractStatus, NotificationType, ProcessStatus, UnitStatus } from '+/generated/prisma/client'
 import { prisma } from '+/lib/prisma'
 import { resolveEmailTargets } from '+/lib/email'
-import { sendSystemNotificationAction } from '+/actions/notifications'
+import { sendSystemNotification } from '+/lib/notifications/systemNotification'
 
 const resend = new Resend(process.env.RESEND_API_KEY)
 
@@ -143,7 +143,7 @@ export const closeApplication = async ({
   const message = copy.body(place, expiryDays)
 
   if (process.tenantId) {
-    await sendSystemNotificationAction({
+    await sendSystemNotification({
       tenantId: process.tenantId,
       type: NotificationType.GENERAL,
       title: copy.title,

@@ -5,10 +5,13 @@ import { ArrowLeft, Building2, FileText } from 'lucide-react'
 import Header from '+/components/Header'
 import { LocationMap } from '+/components/Map'
 import { getUnitById } from '+/actions/nuevo-proceso'
-import type { ContractStatus, ContractPriority, UnitStatus } from '+/generated/prisma/client'
+import type { ContractPriority, UnitStatus } from '+/generated/prisma/client'
 import UnitActions from './_/UnitActions'
 import { toUnitFormState } from '../_/unitFormUtils'
 import ContractPayments from './_/ContractPayments'
+import { contractStatusLabel } from '+/lib/contractLabels'
+import MediaUploader from '+/components/MediaUploader'
+import { getUnitMedia } from '+/actions/media'
 
 const formatDate = (value?: Date | null) => {
   if (!value) return '-'
@@ -33,20 +36,6 @@ const unitStatusLabel: Record<UnitStatus, string> = {
   UNAVAILABLE: 'No disponible',
 }
 
-const contractStatusLabel: Record<ContractStatus, string> = {
-  INITIATED: 'Iniciado',
-  UNDER_REVIEW: 'En revisión',
-  DOCUMENTATION: 'Documentación',
-  APPROVED: 'Aprobado',
-  DRAFT: 'Borrador',
-  PENDING: 'Pendiente',
-  ACTIVE: 'Activo',
-  EXPIRED: 'Vencido',
-  RENEWED: 'Renovado',
-  TERMINATED: 'Terminado',
-  CANCELLED: 'Cancelado',
-  REJECTED: 'Rechazado',
-}
 
 const contractPriorityLabel: Record<ContractPriority, string> = {
   LOW: 'Baja',
@@ -72,6 +61,7 @@ export default async function AdminUnitPage({ params }: { params: Promise<{ id: 
   const initialForm = toUnitFormState(unit)
 
   const images = parseImages(unit.images)
+  const media = await getUnitMedia(unit.id)
 
   return (
     <div className="min-h-screen bg-white flex flex-col">
@@ -339,17 +329,19 @@ export default async function AdminUnitPage({ params }: { params: Promise<{ id: 
             </div>
 
             <div className="rounded-xl border border-gray-200 p-6 bg-white shadow-sm">
-              <h2 className="text-lg font-semibold text-gray-900 mb-3">Imágenes</h2>
-              {images.length === 0 ? (
-                <p className="text-sm text-gray-600">No hay imágenes registradas.</p>
-              ) : (
-                <div className="space-y-2 text-xs text-gray-600">
-                  {images.map((url) => (
-                    <div key={url} className="truncate">
-                      {url}
-                    </div>
-                  ))}
-                </div>
+              <h2 className="text-lg font-semibold text-gray-900 mb-1">Fotos de la unidad</h2>
+              <p className="mb-4 text-xs text-gray-500">Las fotos subidas aquí encabezan la galería pública de la unidad.</p>
+              <MediaUploader unitId={unit.id} initialItems={media} />
+              {images.length > 0 && (
+                <>
+                  <p className="mt-5 mb-2 text-xs font-semibold uppercase tracking-wide text-gray-400">Fotos de catálogo</p>
+                  <div className="grid grid-cols-3 gap-2">
+                    {images.map((url) => (
+                      // eslint-disable-next-line @next/next/no-img-element -- miniaturas de enlaces externos del seed
+                      <img key={url} src={url} alt="Foto de catálogo" className="h-16 w-full rounded object-cover" />
+                    ))}
+                  </div>
+                </>
               )}
             </div>
           </aside>

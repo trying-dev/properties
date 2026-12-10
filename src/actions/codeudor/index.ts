@@ -6,6 +6,7 @@ import { Resend } from 'resend'
 import { Prisma } from '+/generated/prisma/client'
 import { prisma } from '+/lib/prisma'
 import { resolveEmailTargets } from '+/lib/email'
+import { canAccessProcess } from '+/lib/accessGuards'
 
 type CoDebtorInput = {
   name: string
@@ -63,6 +64,9 @@ export const sendCoDebtorConfirmationEmailsAction = async ({
   selectedSecurity: string
   coDebtors: CoDebtorInput[]
 }) => {
+  // Solo el inquilino dueño de la solicitud (o un administrador) reescribe sus codeudores y dispara los correos.
+  if (!(await canAccessProcess(processId))) return { success: false, error: 'No autorizado' }
+
   try {
     const processRecord = await prisma.process.findUnique({
       where: { id: processId },
@@ -140,6 +144,8 @@ export const sendCoDebtorConfirmationEmailsAction = async ({
 }
 
 export const confirmCoDebtorAction = async ({ processId, token }: { processId: string; token: string }) => {
+  if (!processId || !token) return { success: false, error: 'Token no valido' }
+
   try {
     const processRecord = await prisma.process.findUnique({
       where: { id: processId },
@@ -160,9 +166,11 @@ export const confirmCoDebtorAction = async ({ processId, token }: { processId: s
 
     const updatedCoDebtors = coDebtors.map((item) => {
       const coDebtor = item as Record<string, unknown>
-      if (coDebtor.token !== token) return coDebtor
+      if (typeof coDebtor.token !== 'string' || coDebtor.token !== token) return coDebtor
 
       matched = true
+      // Un enlace ya usado conserva la fecha de la primera confirmación.
+      if (coDebtor.confirmedAt) return coDebtor
       const expiresAt = coDebtor.tokenExpiresAt ? new Date(String(coDebtor.tokenExpiresAt)) : null
       if (!expiresAt || expiresAt < now) {
         expired = true

@@ -3,6 +3,7 @@
 import { revalidatePath } from 'next/cache'
 import { Prisma, PropertyStatus, PropertyType, UnitStatus } from '+/generated/prisma/client'
 import { prisma } from '+/lib/prisma'
+import { getCurrentAdminScope, propertyAccessFilter } from '+/lib/adminScope'
 import { setUnitStatus } from '+/actions/occupancy'
 
 export const getAvailableUnits = async (filters?: {
@@ -84,9 +85,19 @@ export const getAvailableUnitsForHome = async () =>
     orderBy: [{ property: { city: 'asc' } }, { property: { neighborhood: 'asc' } }, { property: { name: 'asc' } }, { unitNumber: 'asc' }],
   })
 
-export const getUnitById = async ({ id }: { id: string }) =>
+// Unidad para la página pública. Solo datos del inmueble, sin contratos, inquilinos ni administradores.
+const findPublicUnit = (id: string) =>
   prisma.unit.findUnique({
     where: { id },
+    include: { property: true },
+  })
+
+// Detalle completo con contratos y pagos. Solo para quien administra la propiedad de la unidad.
+export const getUnitById = async ({ id }: { id: string }) => {
+  const scope = await getCurrentAdminScope()
+  if (!scope) return null
+  return prisma.unit.findFirst({
+    where: { id, property: propertyAccessFilter(scope) },
     include: {
       property: {
         include: {
@@ -103,6 +114,7 @@ export const getUnitById = async ({ id }: { id: string }) =>
       },
     },
   })
+}
 
 export const getPropertiesWithAvailableUnits = async () =>
   prisma.property.findMany({
@@ -162,6 +174,7 @@ export const getUnitsByProperty = async ({ propertyId }: { propertyId: string })
   })
 
 export type UnitWithRelations = Awaited<ReturnType<typeof getUnitById>>
+export type PublicUnit = NonNullable<Awaited<ReturnType<typeof findPublicUnit>>>
 export type AvailableUnit = Awaited<ReturnType<typeof getAvailableUnits>>[0]
 export type HomeUnit = Awaited<ReturnType<typeof getAvailableUnitsForHome>>[0]
 export type PropertyWithAvailableUnits = Awaited<ReturnType<typeof getPropertiesWithAvailableUnits>>[0]
@@ -195,7 +208,7 @@ export const getAvailableUnitsAction = async (filters?: {
 
 export const getUnitByIdAction = async (unitId: string) => {
   try {
-    const unit = await getUnitById({ id: unitId })
+    const unit = await findPublicUnit(unitId)
 
     if (!unit) {
       console.warn(`[getUnitByIdAction] id inexistente en la base: ${unitId}`)

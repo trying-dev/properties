@@ -2,10 +2,11 @@ import { NextResponse } from 'next/server'
 
 import { auth } from '+/lib/auth'
 import { getStorage } from '+/lib/storage'
+import { canReadPrivateFile } from '+/lib/storage/fileAccess'
 
 export const dynamic = 'force-dynamic'
 
-// Sirve archivos del almacenamiento. Lo público se entrega a cualquiera y lo privado exige sesión.
+// Sirve archivos del almacenamiento. Lo público se entrega a cualquiera. Lo privado solo a quien tiene relación con el registro dueño del archivo.
 export async function GET(_request: Request, { params }: { params: Promise<{ key: string[] }> }) {
   const { key: segments } = await params
   const key = segments.join('/')
@@ -13,6 +14,7 @@ export async function GET(_request: Request, { params }: { params: Promise<{ key
   if (!key.startsWith('public/')) {
     const session = await auth()
     if (!session?.user?.id) return NextResponse.json({ error: 'No autenticado' }, { status: 401 })
+    if (!(await canReadPrivateFile(session.user.id, key))) return NextResponse.json({ error: 'No autorizado' }, { status: 403 })
   }
 
   let file

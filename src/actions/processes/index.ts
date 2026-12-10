@@ -3,7 +3,7 @@
 import { canAccessProcess, canAccessTenant, canManageUnit, notAuthorizedResult, requireAdmin } from '+/lib/accessGuards'
 import { NotificationType, Prisma, ProcessStatus } from '+/generated/prisma/client'
 import { prisma } from '+/lib/prisma'
-import { sendSystemNotificationAction } from '+/actions/notifications'
+import { sendSystemNotification } from '+/lib/notifications/systemNotification'
 
 type CreateProcessInput = {
   tenantId?: string | null
@@ -161,7 +161,7 @@ export const updateProcessAction = async (input: UpdateProcessInput) => {
         ? `Tu solicitud para ${propertyName} (${unitLabel}) fue aprobada. Nos pondremos en contacto contigo para los siguientes pasos.`
         : `Tu solicitud para ${propertyName} (${unitLabel}) fue denegada. Si necesitas más información, comunícate con el equipo de administración.`
 
-      await sendSystemNotificationAction({
+      await sendSystemNotification({
         tenantId: existing.tenantId,
         type: isApproved ? NotificationType.APPROVAL : NotificationType.REJECTION,
         title,

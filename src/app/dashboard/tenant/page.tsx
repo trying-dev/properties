@@ -161,7 +161,7 @@ export default function TenantDashboard() {
             <h3 className="text-xl font-semibold text-gray-900 mb-2">Aún no tienes propiedades alquiladas</h3>
             <p className="text-gray-600 mb-6">Explora nuestro catálogo y encuentra tu próximo hogar</p>
             <button
-              onClick={() => router.push('/propiedades')}
+              onClick={() => router.push('/')}
               className="inline-flex items-center space-x-2 bg-gray-900 hover:bg-gray-800 text-white px-6 py-3 rounded-lg font-medium transition-colors"
             >
               <Search className="h-5 w-5" />

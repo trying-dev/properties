@@ -1,7 +1,7 @@
 'use client'
 
-import { useEffect, useRef, useState } from 'react'
-import { useRouter } from 'next/navigation'
+import { Suspense, useEffect, useRef, useState } from 'react'
+import { useRouter, useSearchParams } from 'next/navigation'
 import { FileText, ArrowLeft } from 'lucide-react'
 
 import { useDispatch } from '+/redux'
@@ -25,6 +25,7 @@ import { pickBasicInfoUpdates } from '+/app/process/_/basicInfoUtils'
 
 import CardProcess from './_/CardProcess'
 import ProcessReviewModal, { type ProcessPayload } from './_/ProcessReviewModal'
+import { getProcessReviewBundleAction, type ProcessReviewBundle } from '+/actions/application-review'
 
 type UserTenantResult = Awaited<ReturnType<typeof getUserTenant>>
 
@@ -62,7 +63,7 @@ const resolveNextRoute = (step: number | null, profile?: ProfileId | '') => {
 const canResumeFromStatus = (status: string) => status === 'IN_PROGRESS' || status === 'WAITING_FOR_FEEDBACK'
 const canDeleteFromStatus = (status: string) => status === 'IN_PROGRESS'
 
-export default function TenantProcessesPage() {
+function TenantProcessesContent() {
   const router = useRouter()
   const dispatch = useDispatch()
   const { isAuthenticated, isLoading } = useSession()
@@ -74,6 +75,7 @@ export default function TenantProcessesPage() {
   const [deleteConfirmId, setDeleteConfirmId] = useState<string | null>(null)
   const [reviewProcess, setReviewProcess] = useState<TenantProcessItem | null>(null)
   const [reviewPayload, setReviewPayload] = useState<ProcessPayload | null>(null)
+  const [reviewItems, setReviewItems] = useState<ProcessReviewBundle['reviewItems']>([])
   const [isReviewOpen, setIsReviewOpen] = useState(false)
   const [isReviewLoading, setIsReviewLoading] = useState(false)
   const [manualPending, setManualPending] = useState(false)
@@ -174,16 +176,35 @@ export default function TenantProcessesPage() {
     setDeleteConfirmId(null)
   }
 
+  const loadReviewItems = async (processId: string) => {
+    const bundle = await getProcessReviewBundleAction(processId)
+    setReviewItems(bundle.success && bundle.data ? bundle.data.reviewItems : [])
+  }
+
   const openReview = async (process: TenantProcessItem) => {
     setReviewProcess(process)
     setReviewPayload(null)
+    setReviewItems([])
     setIsReviewOpen(true)
     setIsReviewLoading(true)
-    const result = await getProcessAction(process.id)
+    const [result] = await Promise.all([getProcessAction(process.id), loadReviewItems(process.id)])
     if (result.success && result.data) {
       setReviewPayload((result.data.payload ?? {}) as ProcessPayload)
     }
     setIsReviewLoading(false)
+  }
+
+  // Tras responder un comentario se recargan los comentarios y el estado de la solicitud, que puede volver a evaluación.
+  const onFeedbackResponded = async () => {
+    if (!reviewProcess) return
+    await loadReviewItems(reviewProcess.id)
+    if (!tenantId) return
+    const refreshed = await getTenantProcessesAction(tenantId)
+    if (refreshed.success && refreshed.data) {
+      setProcesses(refreshed.data)
+      const updated = refreshed.data.find((item) => item.id === reviewProcess.id)
+      if (updated) setReviewProcess(updated)
+    }
   }
 
   const closeReview = () => {
@@ -191,21 +212,20 @@ export default function TenantProcessesPage() {
     setReviewProcess(null)
   }
 
-  // Enlace directo (?proceso=<id>, p. ej. desde el correo): abre el resultado de esa solicitud
-  // y deja sus avisos como leídos para que no salte el pop-up.
-  const deepLinkHandled = useRef(false)
+  // Enlace directo (?proceso=<id>, desde el correo o el aviso de novedades): abre el resultado de esa solicitud
+  // y deja sus avisos como leídos. Reacciona también cuando el aviso cambia la URL estando ya en esta página.
+  const deepLinkProcessId = useSearchParams().get('proceso')
+  const handledDeepLink = useRef<string | null>(null)
   useEffect(() => {
-    if (deepLinkHandled.current || processes.length === 0) return
-    const processId = new URLSearchParams(window.location.search).get('proceso')
-    if (!processId) return
-    const target = processes.find((p) => p.id === processId)
-    deepLinkHandled.current = true
+    if (!deepLinkProcessId || processes.length === 0 || handledDeepLink.current === deepLinkProcessId) return
+    handledDeepLink.current = deepLinkProcessId
+    const target = processes.find((p) => p.id === deepLinkProcessId)
     if (!target) return
     // eslint-disable-next-line react-hooks/set-state-in-effect -- apertura única a partir del enlace
     void openReview(target)
-    void markProcessUpdatesReadAction(processId)
+    void markProcessUpdatesReadAction(deepLinkProcessId)
     window.history.replaceState(null, '', window.location.pathname)
-  }, [processes])
+  }, [processes, deepLinkProcessId])
 
   return (
     <div className="min-h-screen bg-white flex flex-col">
@@ -267,9 +287,20 @@ export default function TenantProcessesPage() {
         process={reviewProcess}
         payload={reviewPayload}
         isLoading={isReviewLoading}
+        reviewItems={reviewItems}
+        onFeedbackResponded={onFeedbackResponded}
       />
 
       <Footer />
     </div>
+  )
+}
+
+// useSearchParams necesita un límite de Suspense para que la página pueda prerenderizarse.
+export default function TenantProcessesPage() {
+  return (
+    <Suspense>
+      <TenantProcessesContent />
+    </Suspense>
   )
 }

@@ -75,9 +75,37 @@ test.describe.serial('Solicitud de arriendo del inquilino', () => {
     await expect(page.getByText('Revisa tu documento y vuelve a enviar')).toBeVisible()
 
     // Queda esperando la respuesta del inquilino, que puede continuar el proceso.
-    // Pendiente de producto. El comentario puesto sobre la sección no se muestra al inquilino, solo el mensaje general.
     await page.getByRole('button', { name: 'Revisar solicitud' }).click()
-    await expect(page.getByText('Esperando feedback')).toBeVisible()
+    await expect(page.getByText('Esperando feedback').first()).toBeVisible()
     await expect(page.getByText('Continuar', { exact: true })).toBeVisible()
+
+    // El comentario escrito sobre la sección también llega al inquilino.
+    const feedback = page.getByTestId('admin-feedback-item').filter({ hasText: 'Datos personales' })
+    await expect(feedback).toContainText('El número de documento no coincide con la cédula')
+    await expect(feedback).toContainText('Requiere ajuste')
+  })
+
+  test('el inquilino responde el comentario y la solicitud vuelve a evaluación', async ({ page }) => {
+    await login(page, applicantEmail)
+    await page.goto('/dashboard/tenant/processes')
+    const later = page.getByRole('button', { name: 'Más tarde' })
+    if (await later.isVisible().catch(() => false)) await later.click()
+    await page.getByRole('button', { name: 'Ver solicitud', exact: true }).click()
+
+    const feedback = page.getByTestId('admin-feedback-item').filter({ hasText: 'Datos personales' })
+    await feedback.getByPlaceholder('Cuéntale a la administración qué ajustaste').fill('Corregí el número, era 1.020.304.050')
+    await feedback.getByRole('button', { name: 'Enviar respuesta' }).click()
+
+    await expect(feedback).toContainText('Respondido, en revisión')
+    await expect(feedback).toContainText('Corregí el número, era 1.020.304.050')
+    await expect(page.getByText('Respondiste todos los comentarios')).toBeVisible()
+    await expect(page.getByRole('dialog').getByText('En evaluación')).toBeVisible()
+  })
+
+  test('el administrador ve la respuesta del inquilino en la revisión', async ({ page }) => {
+    await login(page, accounts.admin)
+    await page.goto('/dashboard/admin/applications')
+    await page.getByText(applicantName).click()
+    await expect(page.getByText(/Respuesta del inquilino.*Corregí el número/)).toBeVisible()
   })
 })

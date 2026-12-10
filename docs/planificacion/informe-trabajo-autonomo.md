@@ -1,6 +1,83 @@
 # Informe de trabajo autónomo
 
-Fecha 2026-10-27. Todo se hizo en local sobre SQLite. No se tocó Turso, no se hicieron commits y todo está en el árbol de trabajo.
+## Sesión del 2026-12-07
+
+Todo en local sobre SQLite. Sin commits y sin tocar Turso.
+
+### Resumen
+
+Se cerraron los cuatro pendientes de producto del informe anterior y la auditoría de acciones del servidor. La subida real de archivos quedó conectada a la interfaz, el inquilino ve y responde los comentarios por sección, el super administrador opera todos los módulos y se endurecieron varias acciones expuestas. Las pruebas de navegador pasan de 55 a 98 escenarios.
+
+### Cobertura nueva de navegador
+
+| Archivo | Qué recorre |
+|---|---|
+| e2e/meters.spec.ts | medidor de zona común, dos lecturas con consumo calculado, desactivar |
+| e2e/security.spec.ts | extintor con próxima recarga, aviso de días, desactivar, eliminar |
+| e2e/property-tax.spec.ts | predial con fecha límite, validación de valor, marcar pagado, eliminar |
+| e2e/insurance.spec.ts | póliza que vence pronto, aparición en alertas, marcar vencida, eliminar |
+| e2e/alerts.spec.ts | cinco fuentes en orden de urgencia, textos en español, cron que avisa una sola vez |
+| e2e/cases.spec.ts | PQRS apagado por defecto, habilitar en reglas, radicar, reportar desde la unidad, responder, ver respuesta |
+| e2e/attachments.spec.ts | comprobante privado, documento legal privado, permisos de lectura, borrado del archivo, foto pública por unidad |
+| e2e/admin-scope.spec.ts | el super administrador ve los siete módulos de operación y las alertas |
+| e2e/application.spec.ts | se amplió con la respuesta del inquilino al comentario y su vuelta a evaluación |
+
+Playwright se había actualizado sin su navegador. Se instaló con `pnpm exec playwright install chromium`.
+
+### Archivos subidos de verdad
+
+- El comprobante de pago se sube al almacenamiento en `private/payments/<pago>/` y deja de guardarse en base64. Límite de 10 MB, el mismo del almacenamiento.
+- Los documentos legales se suben a `private/documents/<propiedad>/`. El enlace https externo sigue disponible como alternativa. Eliminar el documento borra su archivo.
+- Las fotos por unidad se suben desde el detalle de la unidad del administrador y encabezan la galería pública.
+- La ruta /api/files ahora decide quién lee cada archivo privado. Un comprobante lo leen el inquilino del contrato y quien administra la propiedad. Un documento lo leen quien administra la propiedad y sus dueños activos. Otros archivos privados, quien los subió o un super administrador. Regla en `src/lib/storage/fileAccess.ts`.
+- `/api/uploads` recibe `purpose` (`payment-proof` o `property-document`) y valida que quien sube tenga relación con el pago o la propiedad.
+
+### Comentarios por sección para el inquilino
+
+La solicitud del inquilino muestra los comentarios de la administración por sección y por documento, con un campo para responder cada uno. Al responder todos, la solicitud vuelve a evaluación. El administrador ve la respuesta en su revisión. Componente `src/app/dashboard/tenant/processes/_/AdminFeedbackSection.tsx`.
+
+Se corrigió además el aviso de novedades. Si aparecía estando ya en "Mis procesos", el botón "Revisar solicitud" cambiaba la URL sin abrir el detalle.
+
+### Alcance del super administrador
+
+Decisión tomada para mantener una sola regla. Mantenimiento, inspecciones, medidores, seguridad, documentos, predial, pólizas, cartera y alertas usan ahora `propertyAccessFilter`, igual que pagos, facturas y liquidaciones. El super administrador ve y opera todas las propiedades. El administrador común sigue limitado a las que gestiona. Revertirlo es cambiar esa función.
+
+### Seguridad
+
+- `proofUrl` y `fileUrl` aceptaban cualquier texto y luego se pintaban como enlace en el panel del administrador. Un enlace `javascript:` habría sido un XSS. Ahora solo se aceptan archivos de la carpeta privada del propio registro o enlaces https (`src/lib/storage/attachmentLinks.ts`).
+- La página pública de la unidad pedía la unidad con contratos, pagos e inquilinos. Los componentes de cliente solo recibían el id, así que el HTML no lo exponía, pero la acción devolvía todo. Ahora la consulta pública trae solo la unidad y su propiedad, y el detalle completo exige administrar la propiedad.
+- Funciones internas exportadas desde archivos `'use server'` quedaban como endpoints. Next 16 oculta los identificadores de acciones que ningún componente de cliente importa, y ninguna se importaba, así que el riesgo era latente. Se quitó el export de `updateUserRegistrationToken`, `initializeContract` y `getProcessDetails`. Se eliminaron cuatro consultas sin uso (`getUnitInspections`, `getInspection`, `getUnitMaintenances`, `getPropertyTaxes`). El aviso del sistema pasó a `src/lib/notifications/systemNotification.ts`.
+- El envío de correos al codeudor no verificaba sesión. Ahora exige ser el inquilino de la solicitud o un administrador. La confirmación rechaza tokens vacíos y conserva la primera fecha de confirmación.
+- Revisados sin cambios. El token de registro usa 32 bytes aleatorios, vence a las 24 horas y se borra al usarse. Todas las rutas /api tienen verificación.
+
+### Otros arreglos
+
+- Las alertas y sus notificaciones mostraban códigos internos (EXTINGUISHER, TRADITION_CERT). Ahora dicen Extintor, Certificado de tradición y similares.
+- Dos llamadas a `Date.now` dentro del render de la página pública de unidad, marcadas como error por lint.
+
+### Comprobaciones
+
+| Comando | Resultado |
+|---|---|
+| pnpm db:check:storage | 21 de 21 (8 nuevas sobre enlaces de adjuntos) |
+| pnpm db:check:payments | 18 de 18 |
+| pnpm db:check:invoices | 21 de 21 |
+| pnpm db:check:closure | 9 de 9 |
+| pnpm db:check:phases | 10 de 13 sobre la base local. Los 3 fallos son de datos. La base local tiene costos y liquidación de octubre y el chequeo busca el mes en curso. Se resuelve sembrando de nuevo, lo que borra los datos locales |
+| pnpm test:e2e | 98 de 98 en la segunda corrida completa. La primera tuvo dos fallos de las pruebas, ya corregidos. Facturas tenía fija la fecha 17/9/2026 y el seed la calcula 40 días antes de hoy. Contrato hacía clic antes de que la lista hidratara y ahora reintenta |
+
+### Pendiente
+
+1. Investigación comparativa en internet (plataformas de arriendo, Wompi, facturación electrónica, almacenamiento).
+2. Aplicar los modelos nuevos en Turso con `pnpm db:prod:push` cuando se decida publicar.
+3. Elegir proveedor real de pagos, facturación electrónica y almacenamiento. Los adaptadores simulados ya tienen la interfaz.
+4. Sembrar de nuevo la base local si se quiere `db:check:phases` en verde.
+
+---
+
+## Sesión del 2026-10-27
+
+Todo se hizo en local sobre SQLite. No se tocó Turso, no se hicieron commits y todo está en el árbol de trabajo.
 
 ## Resumen
 

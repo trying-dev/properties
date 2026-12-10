@@ -1,7 +1,7 @@
-import type { UnitWithRelations } from '+/actions/nuevo-proceso'
+import type { PublicUnit } from '+/actions/nuevo-proceso'
 
 type UnitFeaturesProps = {
-  unit: NonNullable<UnitWithRelations>
+  unit: PublicUnit
 }
 
 export default function UnitFeatures({ unit }: UnitFeaturesProps) {

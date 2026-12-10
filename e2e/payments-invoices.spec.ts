@@ -23,7 +23,9 @@ test.describe.serial('Pago en línea, factura y nota crédito', () => {
     await expect(page.getByRole('heading', { name: 'Facturas' })).toBeVisible()
 
     const source = page.locator('select').first()
-    const option = source.locator('option', { hasText: '17/9/2026' }).filter({ hasText: '102' }).first()
+    // El seed deja esa cuota vencida 40 días antes de hoy. La fecha se calcula igual para no depender del día de ejecución.
+    const overdueDueDate = new Date(Date.now() - 40 * 24 * 60 * 60 * 1000).toLocaleDateString('es-CO')
+    const option = source.locator('option', { hasText: overdueDueDate }).filter({ hasText: '102' }).first()
     await source.selectOption(await option.getAttribute('value') as string)
     await page.getByRole('button', { name: 'Crear borrador' }).first().click()
 

@@ -2,6 +2,7 @@
 
 import { PaymentStatus } from '+/generated/prisma/client'
 import { prisma } from '+/lib/prisma'
+import { getAdminScope, propertyAccessFilter } from '+/lib/adminScope'
 import { auth } from '+/lib/auth'
 
 // Estados de pago que cuentan como deuda vencida (impago).
@@ -42,7 +43,7 @@ export const getArrearsReport = async (): Promise<ArrearsReport> => {
   const userId = session?.user?.id
   if (!userId) return empty
 
-  const admin = await prisma.admin.findFirst({ where: { userId }, select: { id: true } })
+  const admin = await getAdminScope(userId)
   if (!admin) return empty
 
   const now = new Date()
@@ -51,7 +52,7 @@ export const getArrearsReport = async (): Promise<ArrearsReport> => {
     where: {
       status: { in: UNPAID_STATES },
       dueDate: { lt: now },
-      contract: { unit: { property: { admins: { some: { id: admin.id } } } } },
+      contract: { unit: { property: { ...propertyAccessFilter(admin) } } },
     },
     select: {
       contractId: true,

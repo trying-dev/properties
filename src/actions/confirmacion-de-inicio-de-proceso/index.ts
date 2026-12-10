@@ -5,7 +5,7 @@ import { emailService } from './emailResend'
 import { randomBytes } from 'crypto'
 import { prisma } from '+/lib/prisma'
 
-export const getProcessDetails = async ({ unitId, tenantId }: { unitId: string; tenantId: string }) => {
+const getProcessDetails = async ({ unitId, tenantId }: { unitId: string; tenantId: string }) => {
   const unit = await prisma.unit.findUnique({
     where: { id: unitId },
     include: { property: { include: { admins: { include: { user: true } } } } },
@@ -23,7 +23,7 @@ export const getProcessDetails = async ({ unitId, tenantId }: { unitId: string; 
   return { unit, tenant }
 }
 
-export const initializeContract = async ({
+const initializeContract = async ({
   unitId,
   tenantId,
   adminId,
@@ -102,7 +102,7 @@ export const initializeContract = async ({
   }
 }
 
-export const updateUserRegistrationToken = async (tenantId: string, registrationToken: string) =>
+const updateUserRegistrationToken = async (tenantId: string, registrationToken: string) =>
   prisma.tenant.update({
     where: { id: tenantId },
     data: {

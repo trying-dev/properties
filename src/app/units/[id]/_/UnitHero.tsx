@@ -1,8 +1,8 @@
 import { MapPin, Star } from 'lucide-react'
-import type { UnitWithRelations } from '+/actions/nuevo-proceso'
+import type { PublicUnit } from '+/actions/nuevo-proceso'
 
 type UnitHeroProps = {
-  unit: NonNullable<UnitWithRelations>
+  unit: PublicUnit
 }
 
 export default function UnitHero({ unit }: UnitHeroProps) {

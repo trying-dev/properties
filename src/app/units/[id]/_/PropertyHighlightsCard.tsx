@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react'
 import { MapPin, ParkingSquare, Wifi } from 'lucide-react'
 
-import type { UnitWithRelations } from '+/actions/nuevo-proceso'
+import type { PublicUnit } from '+/actions/nuevo-proceso'
 import ReservationActions from './ReservationActions'
 
 function Pill({ icon, label }: { icon: ReactNode; label: string }) {
@@ -14,7 +14,7 @@ function Pill({ icon, label }: { icon: ReactNode; label: string }) {
 }
 
 type PropertyHighlightsCardProps = {
-  unit: NonNullable<UnitWithRelations>
+  unit: PublicUnit
   isAuthenticated: boolean
 }
 

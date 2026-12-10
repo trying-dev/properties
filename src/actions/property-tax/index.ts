@@ -3,6 +3,7 @@
 import { revalidatePath } from 'next/cache'
 import { Prisma, TaxStatus } from '+/generated/prisma/client'
 import { prisma } from '+/lib/prisma'
+import { getAdminScope, propertyAccessFilter } from '+/lib/adminScope'
 import { auth } from '+/lib/auth'
 
 const taxInclude = {
@@ -17,11 +18,11 @@ const requireAdminForProperty = async (propertyId: string) => {
   const userId = session?.user?.id
   if (!userId) return { error: 'No autenticado' as const }
 
-  const admin = await prisma.admin.findFirst({ where: { userId }, select: { id: true } })
+  const admin = await getAdminScope(userId)
   if (!admin) return { error: 'No autorizado' as const }
 
   const property = await prisma.property.findFirst({
-    where: { id: propertyId, admins: { some: { id: admin.id } } },
+    where: { id: propertyId, ...propertyAccessFilter(admin) },
     select: { id: true },
   })
   if (!property) return { error: 'Propiedad no encontrada' as const }
@@ -35,11 +36,11 @@ export const getAdminPropertiesForSelect = async () => {
   const userId = session?.user?.id
   if (!userId) return []
 
-  const admin = await prisma.admin.findFirst({ where: { userId }, select: { id: true } })
+  const admin = await getAdminScope(userId)
   if (!admin) return []
 
   return prisma.property.findMany({
-    where: { admins: { some: { id: admin.id } } },
+    where: { ...propertyAccessFilter(admin) },
     select: { id: true, name: true },
     orderBy: { name: 'asc' },
   })
@@ -50,23 +51,17 @@ export const getAdminPropertyTaxes = async () => {
   const userId = session?.user?.id
   if (!userId) return []
 
-  const admin = await prisma.admin.findFirst({ where: { userId }, select: { id: true } })
+  const admin = await getAdminScope(userId)
   if (!admin) return []
 
   return prisma.propertyTax.findMany({
-    where: { property: { admins: { some: { id: admin.id } } } },
+    where: { property: { ...propertyAccessFilter(admin) } },
     include: taxInclude,
     orderBy: [{ year: 'desc' }, { createdAt: 'desc' }],
   })
 }
 
 export type AdminPropertyTaxRow = Awaited<ReturnType<typeof getAdminPropertyTaxes>>[0]
-
-export const getPropertyTaxes = async (propertyId: string) =>
-  prisma.propertyTax.findMany({
-    where: { propertyId },
-    orderBy: [{ year: 'desc' }, { createdAt: 'desc' }],
-  })
 
 export const createPropertyTaxAction = async (input: {
   propertyId: string

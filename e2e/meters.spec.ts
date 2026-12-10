@@ -1,8 +1,17 @@
-import { expect, test } from '@playwright/test'
+import { expect, test, type Page } from '@playwright/test'
 
-import { accounts, login, selectProperty } from './helpers'
+import { accounts, dateInDays, login, selectProperty } from './helpers'
 
 const serial = 'E2E-AGUA-001'
+
+const meterCard = (page: Page) => page.getByTestId('meter-card').filter({ hasText: serial })
+
+const addReading = async (page: Page, value: string, date: string) => {
+  const card = meterCard(page)
+  await card.locator('label', { hasText: 'Nueva lectura' }).locator('input').fill(value)
+  await card.locator('label', { hasText: 'Fecha' }).locator('input').fill(date)
+  await card.getByRole('button', { name: 'Registrar' }).click()
+}
 
 test.describe.serial('Medidores y lecturas', () => {
   test('el administrador registra un medidor de agua de la zona común', async ({ page }) => {
@@ -17,16 +26,37 @@ test.describe.serial('Medidores y lecturas', () => {
     await page.getByPlaceholder('Ej. m³, kWh').fill('m³')
     await page.getByRole('button', { name: 'Crear' }).click()
 
-    await expect(page.getByText(serial)).toBeVisible()
+    await expect(meterCard(page)).toBeVisible()
+    await expect(meterCard(page)).toContainText('General')
   })
 
-  test('descubrir panel de lecturas', async ({ page }) => {
+  test('dos lecturas seguidas calculan el consumo contra la anterior', async ({ page }) => {
     await login(page, accounts.propertyAdmin)
     await page.goto('/dashboard/admin/meters')
-    const card = page.locator('div, li, article').filter({ hasText: serial }).last()
-    await card.getByRole('button', { name: 'Lecturas' }).click()
-    await page.waitForTimeout(800)
-    console.log('PANEL', JSON.stringify(await page.locator('main label, main input, main button, main th').evaluateAll((els) => els.map((e) => e.tagName[0] + ':' + ((e as HTMLInputElement).placeholder || e.textContent || '').trim().slice(0, 26)))).slice(0, 900))
-    await page.screenshot({ path: '/private/tmp/claude-501/-Users-rev-dev-properties/ae245e31-9017-4df6-a461-a1759af85406/scratchpad/mod-meter-panel.png', fullPage: true })
+    await meterCard(page).getByRole('button', { name: 'Lecturas' }).click()
+
+    await addReading(page, '100', dateInDays(-30))
+    await expect(meterCard(page).getByRole('row')).toHaveCount(2)
+    await addReading(page, '135', dateInDays(0))
+    await expect(meterCard(page).getByRole('row')).toHaveCount(3)
+
+    // La lectura más reciente va primero. La primera queda sin consumo porque no tiene una previa.
+    const latest = meterCard(page).getByRole('row').nth(1)
+    await expect(latest.getByRole('cell').nth(1)).toHaveText('135')
+    await expect(latest.getByRole('cell').nth(2)).toHaveText('35')
+    await expect(meterCard(page).getByRole('row').nth(2).getByRole('cell').nth(2)).toHaveText('—')
+  })
+
+  test('desactivar el medidor lo marca como inactivo', async ({ page }) => {
+    await login(page, accounts.propertyAdmin)
+    await page.goto('/dashboard/admin/meters')
+    await meterCard(page).getByRole('button', { name: 'Desactivar' }).click()
+    await expect(meterCard(page)).toContainText('(inactivo)')
+  })
+
+  test('un inquilino no entra a medidores', async ({ page }) => {
+    await login(page, accounts.tenant)
+    await page.goto('/dashboard/admin/meters')
+    await expect(page).not.toHaveURL(/\/dashboard\/admin\/meters$/)
   })
 })

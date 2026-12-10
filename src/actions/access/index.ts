@@ -13,7 +13,7 @@ import {
 import { auth } from '+/lib/auth'
 import { prisma } from '+/lib/prisma'
 import { getCurrentAdminScope, propertyAccessFilter } from '+/lib/adminScope'
-import { sendSystemNotificationAction } from '+/actions/notifications'
+import { sendSystemNotification } from '+/lib/notifications/systemNotification'
 
 const trimOrNull = (value?: string | null) => {
   const trimmed = value?.trim()
@@ -146,7 +146,7 @@ export const createAccessRequestAction = async (input: {
     if (!isVisit) {
       await Promise.all(
         unit.property.admins.map((admin) =>
-          sendSystemNotificationAction({
+          sendSystemNotification({
             adminId: admin.id,
             type: NotificationType.TENANT_REPORT,
             title: 'Nueva solicitud de autorización',
@@ -302,7 +302,7 @@ export const decideAccessRequestAction = async ({ requestId, approve, note }: { 
       },
     })
 
-    await sendSystemNotificationAction({
+    await sendSystemNotification({
       tenantId: item.tenantId,
       type: approve ? NotificationType.APPROVAL : NotificationType.REJECTION,
       title: approve ? 'Solicitud autorizada' : 'Solicitud rechazada',
@@ -344,7 +344,7 @@ export const registerPackageAction = async ({ unitId, description, carrier }: { 
     })
 
     if (tenantId) {
-      await sendSystemNotificationAction({
+      await sendSystemNotification({
         tenantId,
         type: NotificationType.GENERAL,
         title: 'Tienes un paquete en administración',

@@ -29,6 +29,18 @@ export const getPropertyMedia = async (propertyId: string): Promise<MediaItem[]>
   return assets.map(toItem)
 }
 
+// Medios de una unidad cuya propiedad gestiona el administrador.
+export const getUnitMedia = async (unitId: string): Promise<MediaItem[]> => {
+  const scope = await getCurrentAdminScope()
+  if (!scope) return []
+
+  const assets = await prisma.mediaAsset.findMany({
+    where: { unitId, unit: { property: propertyAccessFilter(scope) } },
+    orderBy: [{ position: 'asc' }, { createdAt: 'asc' }],
+  })
+  return assets.map(toItem)
+}
+
 export const deleteMediaAction = async (assetId: string) => {
   const scope = await getCurrentAdminScope()
   if (!scope) return { success: false as const, error: 'No autorizado' }
@@ -46,5 +58,6 @@ export const deleteMediaAction = async (assetId: string) => {
 
   await deleteMedia(asset.id)
   if (asset.propertyId) revalidatePath(`/dashboard/admin/properties/${asset.propertyId}`)
+  if (asset.unit) revalidatePath('/units/[id]', 'page')
   return { success: true as const }
 }

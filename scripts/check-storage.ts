@@ -75,6 +75,18 @@ async function main() {
       check('El archivo ya no está en disco', !onDisk)
     }
     check('Eliminar un medio inexistente devuelve falso', (await deleteMedia('no-existe')) === false)
+
+    console.log('\n🔗 Enlaces de adjuntos\n')
+    const { isAllowedAttachmentUrl } = await import('+/lib/storage/attachmentLinks')
+    const folder = 'payments/pago-1'
+    check('Acepta un archivo de la carpeta del propio pago', isAllowedAttachmentUrl('/api/files/private/payments/pago-1/a.png', folder))
+    check('Rechaza un archivo de la carpeta de otro pago', !isAllowedAttachmentUrl('/api/files/private/payments/pago-2/a.png', folder))
+    check('Rechaza rutas con ..', !isAllowedAttachmentUrl('/api/files/private/payments/pago-1/../pago-2/a.png', folder))
+    check('Rechaza enlaces javascript:', !isAllowedAttachmentUrl('javascript:alert(1)', folder))
+    check('Rechaza enlaces http sin cifrar', !isAllowedAttachmentUrl('http://ejemplo.com/a.pdf', folder))
+    check('Acepta enlaces https externos', isAllowedAttachmentUrl('https://drive.example.com/doc.pdf', folder))
+    check('Acepta comprobantes antiguos en data URL solo si se permite', isAllowedAttachmentUrl('data:image/png;base64,AAAA', folder, { allowDataUrl: true }) && !isAllowedAttachmentUrl('data:image/png;base64,AAAA', folder))
+    check('Rechaza data URL de HTML', !isAllowedAttachmentUrl('data:text/html;base64,PHNjcmlwdD4=', folder, { allowDataUrl: true }))
   } finally {
     await prisma.mediaAsset.deleteMany({ where: { id: { in: assetIds } } })
     await rm(tempDir, { recursive: true, force: true })

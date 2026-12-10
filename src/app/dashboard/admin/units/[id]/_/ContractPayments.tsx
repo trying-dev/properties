@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation'
 import { CheckCircle2, ExternalLink } from 'lucide-react'
 import type { PaymentMethod, PaymentStatus, PaymentType } from '+/generated/prisma/client'
 import { confirmPaymentAction } from '+/actions/payments'
+import { isImageAttachment } from '+/lib/storage/uploadAttachment'
 
 const PAGE_SIZE = 5
 
@@ -53,8 +54,7 @@ const formatMoney = (value?: number | null) => {
 }
 
 const isUrl = (value?: string | null) => Boolean(value && /^https?:\/\//i.test(value))
-const isImageProof = (value?: string | null) =>
-  Boolean(value && (value.startsWith('data:image') || /\.(png|jpe?g|webp|gif)$/i.test(value)))
+const isImageProof = isImageAttachment
 
 type ContractPaymentsProps = {
   payments: Array<{

@@ -1,11 +1,11 @@
 import { Bath, Bed, Maximize, Share2 } from 'lucide-react'
-import type { UnitWithRelations } from '+/actions/nuevo-proceso'
+import type { PublicUnit } from '+/actions/nuevo-proceso'
 import ReservationActions from './ReservationActions'
 import { formatArea, formatPrice } from './utils'
 import UnitFavoriteButton from './UnitFavoriteButton'
 
 type UnitSummaryAsideProps = {
-  unit: NonNullable<UnitWithRelations>
+  unit: PublicUnit
   isAuthenticated: boolean
 }
 

@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState } from 'react'
 import Link from 'next/link'
-import { ArrowLeft, ExternalLink, Plus } from 'lucide-react'
+import { ArrowLeft, ExternalLink, Paperclip, Plus } from 'lucide-react'
 import { PropertyDocumentType } from '+/generated/prisma/enums'
 
 import Header from '+/components/Header'
@@ -14,6 +14,7 @@ import {
   getAdminDocuments,
   type AdminDocumentRow,
 } from '+/actions/documents'
+import { uploadAttachment } from '+/lib/storage/uploadAttachment'
 
 const typeLabel: Record<PropertyDocumentType, string> = {
   DEED: 'Escritura',
@@ -42,6 +43,8 @@ export default function AdminDocumentsPage() {
   const [type, setType] = useState<PropertyDocumentType>(PropertyDocumentType.DEED)
   const [name, setName] = useState('')
   const [fileUrl, setFileUrl] = useState('')
+  const [uploadedName, setUploadedName] = useState<string | null>(null)
+  const [uploading, setUploading] = useState(false)
   const [issuedDate, setIssuedDate] = useState('')
   const [expiryDate, setExpiryDate] = useState('')
   const [busy, setBusy] = useState(false)
@@ -77,6 +80,20 @@ export default function AdminDocumentsPage() {
 
   const unitsForProperty = useMemo(() => units.filter((u) => u.propertyId === propertyId), [units, propertyId])
 
+  // El archivo se sube a la carpeta privada de la propiedad y su enlace queda listo para guardar con el documento.
+  const handlePickFile = async (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0]
+    event.target.value = ''
+    if (!file || !propertyId) return
+    setError(null)
+    setUploading(true)
+    const uploaded = await uploadAttachment(file, { purpose: 'property-document', propertyId })
+    setUploading(false)
+    if (!uploaded.ok) return setError(uploaded.error)
+    setFileUrl(uploaded.url)
+    setUploadedName(file.name)
+  }
+
   const handleCreate = async () => {
     setError(null)
     if (!propertyId) return setError('Selecciona una propiedad')
@@ -96,6 +113,7 @@ export default function AdminDocumentsPage() {
       setShowForm(false)
       setName('')
       setFileUrl('')
+      setUploadedName(null)
       setIssuedDate('')
       setExpiryDate('')
       setUnitId('')
@@ -138,7 +156,7 @@ export default function AdminDocumentsPage() {
           </button>
         </div>
         <p className="text-sm text-gray-500 mb-6">
-          Documentos legales del inmueble (escritura, certificado de tradición, recibos, pólizas). El archivo se guarda como URL; el vencimiento alimentará las alertas (F6).
+          Documentos legales del inmueble (escritura, certificado de tradición, recibos, pólizas). El archivo se guarda en privado y solo lo abren los administradores y dueños de la propiedad. El vencimiento genera alertas.
         </p>
 
         {showForm && (
@@ -151,6 +169,9 @@ export default function AdminDocumentsPage() {
                   onChange={(e) => {
                     setPropertyId(e.target.value)
                     setUnitId('')
+                    // Un archivo subido pertenece a la carpeta de la propiedad anterior.
+                    setFileUrl('')
+                    setUploadedName(null)
                   }}
                   className="rounded-lg border border-gray-300 px-3 py-2"
                 >
@@ -187,10 +208,30 @@ export default function AdminDocumentsPage() {
                 <span className="text-gray-500 mb-1">Nombre</span>
                 <input type="text" value={name} onChange={(e) => setName(e.target.value)} className="rounded-lg border border-gray-300 px-3 py-2" placeholder="Ej. Escritura 1234 Notaría 5" />
               </label>
-              <label className="flex flex-col text-sm">
-                <span className="text-gray-500 mb-1">URL del archivo</span>
-                <input type="url" value={fileUrl} onChange={(e) => setFileUrl(e.target.value)} className="rounded-lg border border-gray-300 px-3 py-2" placeholder="https://…" />
-              </label>
+              <div className="flex flex-col text-sm">
+                <span className="text-gray-500 mb-1">Archivo (PDF o imagen)</span>
+                {uploadedName ? (
+                  <p className="flex items-center gap-2 rounded-lg border border-green-200 bg-green-50 px-3 py-2 text-green-800" data-testid="document-uploaded">
+                    <Paperclip className="h-4 w-4 shrink-0" />
+                    <span className="truncate">{uploadedName}</span>
+                    <button type="button" onClick={() => { setFileUrl(''); setUploadedName(null) }} className="ml-auto text-xs font-semibold text-green-700 hover:underline">
+                      Quitar
+                    </button>
+                  </p>
+                ) : (
+                  <label className="flex cursor-pointer items-center justify-center gap-2 rounded-lg border border-dashed border-gray-300 px-3 py-2 text-gray-600 hover:border-blue-300 hover:text-blue-600">
+                    <Paperclip className="h-4 w-4" />
+                    {uploading ? 'Subiendo…' : 'Subir archivo'}
+                    <input type="file" accept="application/pdf,image/jpeg,image/png,image/webp" className="hidden" disabled={uploading || !propertyId} onChange={handlePickFile} data-testid="document-file-input" />
+                  </label>
+                )}
+              </div>
+              {!uploadedName && (
+                <label className="flex flex-col text-sm">
+                  <span className="text-gray-500 mb-1">O enlace externo</span>
+                  <input type="url" value={fileUrl} onChange={(e) => setFileUrl(e.target.value)} className="rounded-lg border border-gray-300 px-3 py-2" placeholder="https://…" />
+                </label>
+              )}
               <label className="flex flex-col text-sm">
                 <span className="text-gray-500 mb-1">Expedición</span>
                 <input type="date" value={issuedDate} onChange={(e) => setIssuedDate(e.target.value)} className="rounded-lg border border-gray-300 px-3 py-2" />
@@ -201,7 +242,7 @@ export default function AdminDocumentsPage() {
               </label>
             </div>
             <div className="mt-3 flex gap-2">
-              <button type="button" onClick={handleCreate} disabled={busy || properties.length === 0} className="rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-700 disabled:opacity-50">
+              <button type="button" onClick={handleCreate} disabled={busy || uploading || properties.length === 0} className="rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-700 disabled:opacity-50">
                 {busy ? 'Creando…' : 'Crear'}
               </button>
               <button type="button" onClick={() => setShowForm(false)} className="rounded-lg border border-gray-300 px-4 py-2 text-sm font-semibold text-gray-700 hover:bg-gray-50">
@@ -240,7 +281,7 @@ export default function AdminDocumentsPage() {
                         <span className="inline-flex items-center gap-1">
                           {d.name}
                           {d.fileUrl && (
-                            <a href={d.fileUrl} target="_blank" rel="noopener noreferrer" className="text-blue-600 hover:text-blue-800">
+                            <a href={d.fileUrl} target="_blank" rel="noopener noreferrer" className="text-blue-600 hover:text-blue-800" aria-label={`Abrir ${d.name}`}>
                               <ExternalLink className="h-3.5 w-3.5" />
                             </a>
                           )}

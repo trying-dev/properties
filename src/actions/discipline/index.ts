@@ -14,7 +14,7 @@ import { auth } from '+/lib/auth'
 import { prisma } from '+/lib/prisma'
 import { getCurrentAdminScope, propertyAccessFilter } from '+/lib/adminScope'
 import { sendDisciplineNotice } from '+/lib/disciplineNotice'
-import { sendSystemNotificationAction } from '+/actions/notifications'
+import { sendSystemNotification } from '+/lib/notifications/systemNotification'
 
 // Plazo para presentar descargos desde la notificación (art. 229 del manual).
 const DEFENSE_DAYS = 5
@@ -53,7 +53,7 @@ const getTenantContact = async (tenantId: string) => {
 }
 
 const notifyTenant = async ({ tenantId, title, body }: { tenantId: string; title: string; body: string }) => {
-  await sendSystemNotificationAction({ tenantId, type: NotificationType.REMINDER, title, body, link: '/dashboard/tenant/discipline' })
+  await sendSystemNotification({ tenantId, type: NotificationType.REMINDER, title, body, link: '/dashboard/tenant/discipline' })
   const contact = await getTenantContact(tenantId)
   await sendDisciplineNotice({ tenantEmail: contact.email, tenantName: contact.name, subject: title, message: body, link: '/dashboard/tenant/discipline' })
 }
@@ -316,7 +316,7 @@ export const submitDefenseAction = async ({ caseId, defense }: { caseId: string;
 
     await Promise.all(
       item.property.admins.map((admin) =>
-        sendSystemNotificationAction({
+        sendSystemNotification({
           adminId: admin.id,
           type: NotificationType.TENANT_REPORT,
           title: `Descargos recibidos ${item.number}`,
@@ -370,7 +370,7 @@ export const fileAppealAction = async ({ caseId, appeal }: { caseId: string; app
 
     await Promise.all(
       item.property.admins.map((admin) =>
-        sendSystemNotificationAction({
+        sendSystemNotification({
           adminId: admin.id,
           type: NotificationType.TENANT_REPORT,
           title: `Recurso de reposición ${item.number}`,

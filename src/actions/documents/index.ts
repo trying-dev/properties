@@ -3,7 +3,11 @@
 import { revalidatePath } from 'next/cache'
 import { Prisma, PropertyDocumentType } from '+/generated/prisma/client'
 import { prisma } from '+/lib/prisma'
+import { getAdminScope, propertyAccessFilter } from '+/lib/adminScope'
 import { auth } from '+/lib/auth'
+import { isAllowedAttachmentUrl, storageKeyFromUrl } from '+/lib/storage/attachmentLinks'
+import { privateFolder } from '+/lib/storage/fileAccess'
+import { deleteMedia } from '+/lib/storage/mediaService'
 
 const docInclude = {
   property: { select: { id: true, name: true } },
@@ -18,11 +22,11 @@ const requireAdminForProperty = async (propertyId: string) => {
   const userId = session?.user?.id
   if (!userId) return { error: 'No autenticado' as const }
 
-  const admin = await prisma.admin.findFirst({ where: { userId }, select: { id: true } })
+  const admin = await getAdminScope(userId)
   if (!admin) return { error: 'No autorizado' as const }
 
   const property = await prisma.property.findFirst({
-    where: { id: propertyId, admins: { some: { id: admin.id } } },
+    where: { id: propertyId, ...propertyAccessFilter(admin) },
     select: { id: true },
   })
   if (!property) return { error: 'Propiedad no encontrada' as const }
@@ -35,11 +39,11 @@ export const getAdminDocuments = async () => {
   const userId = session?.user?.id
   if (!userId) return []
 
-  const admin = await prisma.admin.findFirst({ where: { userId }, select: { id: true } })
+  const admin = await getAdminScope(userId)
   if (!admin) return []
 
   return prisma.propertyDocument.findMany({
-    where: { property: { admins: { some: { id: admin.id } } } },
+    where: { property: { ...propertyAccessFilter(admin) } },
     include: docInclude,
     orderBy: [{ property: { name: 'asc' } }, { createdAt: 'desc' }],
   })
@@ -61,6 +65,11 @@ export const createDocumentAction = async (input: {
 
   if (!input.name?.trim()) return { success: false, error: 'El nombre es obligatorio' }
 
+  const fileUrl = input.fileUrl?.trim() || null
+  if (fileUrl && !isAllowedAttachmentUrl(fileUrl, privateFolder.propertyDocument(input.propertyId))) {
+    return { success: false, error: 'El archivo debe subirse aquí o ser un enlace https' }
+  }
+
   if (input.unitId) {
     const unit = await prisma.unit.findFirst({
       where: { id: input.unitId, propertyId: input.propertyId },
@@ -76,7 +85,7 @@ export const createDocumentAction = async (input: {
         unitId: input.unitId || null,
         type: input.type,
         name: input.name.trim(),
-        fileUrl: input.fileUrl?.trim() || null,
+        fileUrl,
         issuedDate: input.issuedDate ? new Date(input.issuedDate) : null,
         expiryDate: input.expiryDate ? new Date(input.expiryDate) : null,
       },
@@ -93,13 +102,18 @@ export const createDocumentAction = async (input: {
 
 export const deleteDocumentAction = async (input: { documentId: string }) => {
   try {
-    const doc = await prisma.propertyDocument.findUnique({ where: { id: input.documentId }, select: { propertyId: true } })
+    const doc = await prisma.propertyDocument.findUnique({ where: { id: input.documentId }, select: { propertyId: true, fileUrl: true } })
     if (!doc) return { success: false, error: 'Documento no encontrado' }
 
     const guard = await requireAdminForProperty(doc.propertyId)
     if ('error' in guard) return { success: false, error: guard.error }
 
     await prisma.propertyDocument.delete({ where: { id: input.documentId } })
+
+    // El archivo subido a la app se borra con su documento para no dejarlo huérfano.
+    const key = doc.fileUrl ? storageKeyFromUrl(doc.fileUrl) : null
+    const asset = key ? await prisma.mediaAsset.findUnique({ where: { key }, select: { id: true } }) : null
+    if (asset) await deleteMedia(asset.id)
 
     revalidatePath('/dashboard/admin/documents')
     return { success: true }

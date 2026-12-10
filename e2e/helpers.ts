@@ -4,7 +4,7 @@ import { E2E_PASSWORD } from './environment'
 
 export const accounts = {
   admin: 'm.garciamontejo@propiedades.com',
-  // Administra Casa Tibabuyes de forma directa. Los módulos de operación solo muestran propiedades gestionadas así.
+  // Administra Casa Tibabuyes de forma directa. El super administrador (admin) también ve todas las propiedades.
   propertyAdmin: 'admin1@propiedades.com',
   tenant: 'j.perezgomez@tenant-properties.com',
   owner: 'r.gutierrezpena@owner-properties.com',
@@ -31,7 +31,13 @@ export const dateInDays = (days: number) => new Date(Date.now() + days * 24 * 60
 
 // Elige la propiedad del formulario por su nombre y comprueba que la selección quedó aplicada.
 export const selectProperty = async (page: Page, name = 'Casa Tibabuyes') => {
-  const select = page.locator('label', { hasText: 'Propiedad' }).locator('select')
+  // Etiqueta exacta. "Toda la propiedad", opción del selector de unidad, también contiene la palabra.
+  const select = page.locator('label').filter({ has: page.getByText('Propiedad', { exact: true }) }).locator('select')
   await select.selectOption({ label: name })
   await expect(select.locator('option:checked')).toHaveText(name)
 }
+
+export const TIBABUYES_ID = 'case-casa-tibabuyes'
+
+// Fila de una tabla que contiene cierto texto. Sirve para actuar sobre el registro recién creado.
+export const rowWith = (page: Page, text: string) => page.getByRole('row').filter({ hasText: text })

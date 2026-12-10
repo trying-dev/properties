@@ -11,6 +11,14 @@ import UnitFeatures from './_/UnitFeatures'
 import UnitHero from './_/UnitHero'
 import UnitSummaryAside from './_/UnitSummaryAside'
 import { parseImages } from './_/utils'
+import { getUploadedUnitImageUrls } from '+/lib/storage/publicGallery'
+
+// Mide cuánto tarda la carga de la unidad para el registro del servidor.
+const measure = async <T,>(load: () => Promise<T>) => {
+  const startedAt = Date.now()
+  const value = await load()
+  return { value, elapsedMs: Date.now() - startedAt }
+}
 
 export default async function UnitDetailPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params
@@ -19,9 +27,7 @@ export default async function UnitDetailPage({ params }: { params: Promise<{ id:
     notFound()
   }
 
-  const startedAt = Date.now()
-  const [result, session] = await Promise.all([getUnitByIdAction(id), auth()])
-  const elapsedMs = Date.now() - startedAt
+  const { value: [result, session], elapsedMs } = await measure(() => Promise.all([getUnitByIdAction(id), auth()]))
 
   if (!result.success || !result.data) {
     console.warn(`[units/${id}] no cargó: ${result.error ?? 'sin datos'} (${elapsedMs}ms, sesión: ${session?.user ? 'sí' : 'no'})`)
@@ -30,7 +36,7 @@ export default async function UnitDetailPage({ params }: { params: Promise<{ id:
   console.info(`[units/${id}] ok (${elapsedMs}ms)`)
 
   const unit = result.data
-  const images = parseImages(unit.images)
+  const images = [...(await getUploadedUnitImageUrls(unit.id)), ...parseImages(unit.images)]
   const safeImages = images.length ? images : ['/placeholder-apartment.jpg']
 
   const isAuthenticated = Boolean(session?.user)

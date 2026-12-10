@@ -3,6 +3,7 @@
 import { revalidatePath } from 'next/cache'
 import { CostResponsibility, MaintenanceStatus, MaintenanceType, Prisma } from '+/generated/prisma/client'
 import { prisma } from '+/lib/prisma'
+import { getAdminScope, propertyAccessFilter } from '+/lib/adminScope'
 import { auth } from '+/lib/auth'
 
 const maintenanceInclude = {
@@ -17,11 +18,11 @@ const requireAdminForUnit = async (unitId: string) => {
   const userId = session?.user?.id
   if (!userId) return { error: 'No autenticado' as const }
 
-  const admin = await prisma.admin.findFirst({ where: { userId }, select: { id: true } })
+  const admin = await getAdminScope(userId)
   if (!admin) return { error: 'No autorizado' as const }
 
   const unit = await prisma.unit.findFirst({
-    where: { id: unitId, property: { admins: { some: { id: admin.id } } } },
+    where: { id: unitId, property: { ...propertyAccessFilter(admin) } },
     select: { id: true },
   })
   if (!unit) return { error: 'Unidad no encontrada' as const }
@@ -29,22 +30,16 @@ const requireAdminForUnit = async (unitId: string) => {
   return { userId }
 }
 
-export const getUnitMaintenances = async (unitId: string) =>
-  prisma.maintenance.findMany({
-    where: { unitId },
-    orderBy: [{ scheduledDate: 'desc' }, { createdAt: 'desc' }],
-  })
-
 export const getAdminMaintenances = async () => {
   const session = await auth()
   const userId = session?.user?.id
   if (!userId) return []
 
-  const admin = await prisma.admin.findFirst({ where: { userId }, select: { id: true } })
+  const admin = await getAdminScope(userId)
   if (!admin) return []
 
   return prisma.maintenance.findMany({
-    where: { unit: { property: { admins: { some: { id: admin.id } } } } },
+    where: { unit: { property: { ...propertyAccessFilter(admin) } } },
     include: maintenanceInclude,
     orderBy: [{ scheduledDate: 'desc' }, { createdAt: 'desc' }],
   })

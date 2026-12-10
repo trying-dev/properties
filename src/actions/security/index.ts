@@ -3,6 +3,7 @@
 import { revalidatePath } from 'next/cache'
 import { Prisma, SecurityDeviceType } from '+/generated/prisma/client'
 import { prisma } from '+/lib/prisma'
+import { getAdminScope, propertyAccessFilter } from '+/lib/adminScope'
 import { auth } from '+/lib/auth'
 
 const deviceInclude = {
@@ -18,11 +19,11 @@ const requireAdminForProperty = async (propertyId: string) => {
   const userId = session?.user?.id
   if (!userId) return { error: 'No autenticado' as const }
 
-  const admin = await prisma.admin.findFirst({ where: { userId }, select: { id: true } })
+  const admin = await getAdminScope(userId)
   if (!admin) return { error: 'No autorizado' as const }
 
   const property = await prisma.property.findFirst({
-    where: { id: propertyId, admins: { some: { id: admin.id } } },
+    where: { id: propertyId, ...propertyAccessFilter(admin) },
     select: { id: true },
   })
   if (!property) return { error: 'Propiedad no encontrada' as const }
@@ -35,11 +36,11 @@ export const getAdminSecurityDevices = async () => {
   const userId = session?.user?.id
   if (!userId) return []
 
-  const admin = await prisma.admin.findFirst({ where: { userId }, select: { id: true } })
+  const admin = await getAdminScope(userId)
   if (!admin) return []
 
   return prisma.securityDevice.findMany({
-    where: { property: { admins: { some: { id: admin.id } } } },
+    where: { property: { ...propertyAccessFilter(admin) } },
     include: deviceInclude,
     orderBy: [{ property: { name: 'asc' } }, { type: 'asc' }],
   })

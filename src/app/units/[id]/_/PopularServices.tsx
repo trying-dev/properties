@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react'
 import { Bath as BathIcon, Flame, Home, Package, ParkingSquare, PawPrint, Sun, Tv, Wifi } from 'lucide-react'
-import type { UnitWithRelations } from '+/actions/nuevo-proceso'
+import type { PublicUnit } from '+/actions/nuevo-proceso'
 
 type FeatureKey = 'parking' | 'balcony' | 'petFriendly' | 'internet' | 'waterIncluded' | 'gasIncluded' | 'furnished' | 'cableTV' | 'storage'
 
@@ -17,7 +17,7 @@ const featureFlags: { key: FeatureKey; label: string; icon: ReactNode }[] = [
 ]
 
 type PopularServicesProps = {
-  unit: NonNullable<UnitWithRelations>
+  unit: PublicUnit
 }
 
 export default function PopularServices({ unit }: PopularServicesProps) {

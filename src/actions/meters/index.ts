@@ -3,6 +3,7 @@
 import { revalidatePath } from 'next/cache'
 import { MeterType, Prisma } from '+/generated/prisma/client'
 import { prisma } from '+/lib/prisma'
+import { getAdminScope, propertyAccessFilter } from '+/lib/adminScope'
 import { auth } from '+/lib/auth'
 
 const meterInclude = {
@@ -19,11 +20,11 @@ const requireAdminForProperty = async (propertyId: string) => {
   const userId = session?.user?.id
   if (!userId) return { error: 'No autenticado' as const }
 
-  const admin = await prisma.admin.findFirst({ where: { userId }, select: { id: true } })
+  const admin = await getAdminScope(userId)
   if (!admin) return { error: 'No autorizado' as const }
 
   const property = await prisma.property.findFirst({
-    where: { id: propertyId, admins: { some: { id: admin.id } } },
+    where: { id: propertyId, ...propertyAccessFilter(admin) },
     select: { id: true },
   })
   if (!property) return { error: 'Propiedad no encontrada' as const }
@@ -37,11 +38,11 @@ export const getAdminUnitsWithProperty = async () => {
   const userId = session?.user?.id
   if (!userId) return []
 
-  const admin = await prisma.admin.findFirst({ where: { userId }, select: { id: true } })
+  const admin = await getAdminScope(userId)
   if (!admin) return []
 
   const units = await prisma.unit.findMany({
-    where: { property: { admins: { some: { id: admin.id } } } },
+    where: { property: { ...propertyAccessFilter(admin) } },
     select: { id: true, unitNumber: true, propertyId: true },
     orderBy: [{ propertyId: 'asc' }, { unitNumber: 'asc' }],
   })
@@ -54,11 +55,11 @@ export const getAdminMeters = async () => {
   const userId = session?.user?.id
   if (!userId) return []
 
-  const admin = await prisma.admin.findFirst({ where: { userId }, select: { id: true } })
+  const admin = await getAdminScope(userId)
   if (!admin) return []
 
   return prisma.meter.findMany({
-    where: { property: { admins: { some: { id: admin.id } } } },
+    where: { property: { ...propertyAccessFilter(admin) } },
     include: meterInclude,
     orderBy: [{ property: { name: 'asc' } }, { type: 'asc' }],
   })

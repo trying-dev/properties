@@ -1,11 +1,11 @@
 import PropertyHighlightsCard from './PropertyHighlightsCard'
-import type { UnitWithRelations } from '+/actions/nuevo-proceso'
+import type { PublicUnit } from '+/actions/nuevo-proceso'
 
 type HighlightBullet = { label: string; text: string }
 type HighlightBlock = { title: string; bullets: HighlightBullet[]; footnote?: string }
 
 type HighlightsSectionProps = {
-  unit: NonNullable<UnitWithRelations>
+  unit: PublicUnit
   isAuthenticated: boolean
   rawHighlights: unknown
 }

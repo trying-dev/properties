@@ -9,10 +9,12 @@ import type { TenantNotificationItem } from '+/actions/notifications'
 import { payOnlineAction, reportPaymentAction } from '+/actions/payments'
 import { reportUnitProblemAction } from '+/actions/cases'
 import { markNotificationReadAction } from '+/actions/notifications'
+import { isImageAttachment, uploadAttachment } from '+/lib/storage/uploadAttachment'
+import { contractStatusLabel } from '+/lib/contractLabels'
 
 type ContractRow = NonNullable<UserTenant['tenant']>['contracts'][number]
 
-const MAX_PROOF_BYTES = 3 * 1024 * 1024 // 3 MB
+const MAX_PROOF_BYTES = 10 * 1024 * 1024 // 10 MB, el mismo límite del almacenamiento
 
 const paymentStatusLabel: Record<PaymentStatus, string> = {
   PENDING: 'Pendiente',
@@ -49,15 +51,7 @@ const money = (v?: number | null) => (v == null ? '-' : `$${v.toLocaleString('es
 const date = (v?: Date | string | null) => (v ? new Date(v).toLocaleDateString('es-CO') : '-')
 const monthLabel = (v?: Date | string | null) =>
   v ? new Date(v).toLocaleDateString('es-CO', { month: 'long', year: 'numeric' }) : '-'
-const isImage = (url?: string | null) => Boolean(url && (url.startsWith('data:image') || /\.(png|jpe?g|webp|gif)$/i.test(url)))
-
-const fileToDataUrl = (file: File) =>
-  new Promise<string>((resolve, reject) => {
-    const reader = new FileReader()
-    reader.onload = () => resolve(reader.result as string)
-    reader.onerror = reject
-    reader.readAsDataURL(file)
-  })
+const isImage = isImageAttachment
 
 type Tab = 'pago' | 'historial' | 'reportar' | 'notificaciones'
 
@@ -87,9 +81,10 @@ export default function UnitDetailModal({ contract, notifications, initialTab = 
     return open[0] ?? payments[0]
   }, [payments])
 
-  // Comprobante (data URL) que el inquilino adjunta antes de enviar.
+  // Comprobante ya subido al almacenamiento privado del pago, pendiente de enviar.
   const [proof, setProof] = useState<string | null>(currentPayment?.proofUrl ?? null)
   const [busy, setBusy] = useState(false)
+  const [uploadingProof, setUploadingProof] = useState(false)
 
   // Reportar novedad
   const [reportTitle, setReportTitle] = useState('')
@@ -99,12 +94,21 @@ export default function UnitDetailModal({ contract, notifications, initialTab = 
   const handlePickFile = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0]
     if (!file) return
+    if (!currentPayment) return
     if (file.size > MAX_PROOF_BYTES) {
-      setError('El archivo supera 3 MB')
+      setError('El archivo supera 10 MB')
       return
     }
     setError(null)
-    setProof(await fileToDataUrl(file))
+    setUploadingProof(true)
+    const uploaded = await uploadAttachment(file, { purpose: 'payment-proof', paymentId: currentPayment.id })
+    setUploadingProof(false)
+    if (fileRef.current) fileRef.current.value = ''
+    if (!uploaded.ok) {
+      setError(uploaded.error)
+      return
+    }
+    setProof(uploaded.url)
   }
 
   const handleSendProof = async () => {
@@ -191,7 +195,7 @@ export default function UnitDetailModal({ contract, notifications, initialTab = 
             <p className="text-sm text-gray-500">Unidad {unit?.unitNumber ?? '-'}</p>
           </div>
           <div className="flex items-center gap-2">
-            <span className="rounded-full bg-gray-100 px-2.5 py-1 text-xs font-semibold text-gray-700">{contract.status}</span>
+            <span className="rounded-full bg-gray-100 px-2.5 py-1 text-xs font-semibold text-gray-700">{contractStatusLabel[contract.status]}</span>
             <button type="button" onClick={onClose} className="text-gray-400 hover:text-gray-600">
               <X className="h-5 w-5" />
             </button>
@@ -294,9 +298,9 @@ export default function UnitDetailModal({ contract, notifications, initialTab = 
                           // eslint-disable-next-line @next/next/no-img-element
                           <img src={proof} alt="Comprobante" className="max-h-48 w-full rounded object-contain" />
                         ) : (
-                          <p className="flex items-center gap-2 text-sm text-gray-700">
-                            <Paperclip className="h-4 w-4" /> Comprobante adjunto
-                          </p>
+                          <a href={proof} target="_blank" rel="noreferrer" className="flex items-center gap-2 text-sm text-gray-700 hover:text-blue-700">
+                            <Paperclip className="h-4 w-4" /> Comprobante adjunto (PDF)
+                          </a>
                         )}
                         <button type="button" onClick={() => fileRef.current?.click()} className="mt-2 text-xs font-semibold text-blue-600 hover:underline">
                           Cambiar comprobante
@@ -309,15 +313,15 @@ export default function UnitDetailModal({ contract, notifications, initialTab = 
                         className="flex w-full items-center justify-center gap-2 rounded-lg border-2 border-dashed border-gray-300 px-3 py-6 text-sm font-semibold text-gray-500 hover:border-blue-300 hover:text-blue-600"
                       >
                         <FileUp className="h-5 w-5" />
-                        Adjuntar comprobante (imagen o PDF)
+                        {uploadingProof ? 'Subiendo comprobante…' : 'Adjuntar comprobante (imagen o PDF)'}
                       </button>
                     )}
-                    <input ref={fileRef} type="file" accept="image/*,application/pdf" className="hidden" onChange={handlePickFile} />
+                    <input ref={fileRef} type="file" accept="image/jpeg,image/png,image/webp,application/pdf" className="hidden" onChange={handlePickFile} data-testid="payment-proof-input" />
 
                     <button
                       type="button"
                       onClick={handleSendProof}
-                      disabled={busy || (!proof && !canReport)}
+                      disabled={busy || uploadingProof || (!proof && !canReport)}
                       className="inline-flex w-full items-center justify-center gap-2 rounded-lg bg-blue-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-blue-700 disabled:opacity-50"
                     >
                       <Send className="h-4 w-4" />
